@@ -32,22 +32,23 @@ button:disabled{opacity:.4; cursor:default}
 .years button + button{border-left:1px solid rgba(216,181,106,.5)}
 .years button:hover{background:none; color:#d8b56a; text-decoration-color:#d8b56a}
 .years button:focus-visible{outline-color:#d8b56a}
-.strip{left:max(16px,env(safe-area-inset-left,0px)); right:max(16px,env(safe-area-inset-right,0px)); bottom:calc(env(safe-area-inset-bottom,0px) + 12px); display:flex; align-items:center; gap:10px 28px; padding:6px 14px 8px}
-.stats{display:flex; flex-wrap:wrap; gap:2px 18px; font-size:13px; color:var(--muted); flex:none; margin:0}
-.stats b{color:var(--graphite); font-family:var(--hand); font-size:17px; font-weight:700; font-variant-numeric:tabular-nums}
+.strip{left:max(16px,env(safe-area-inset-left,0px)); right:max(16px,env(safe-area-inset-right,0px)); bottom:calc(env(safe-area-inset-bottom,0px) + 12px); display:flex; align-items:center; gap:10px 28px; padding:6px 14px 8px;
+  background:#35433a; border-color:#57685b} /* the activity bar is a darker band of the wall with gilt days, not a label card */
+.stats{display:flex; flex-wrap:wrap; gap:2px 18px; font-size:13px; color:#cfd3c6; flex:none; margin:0}
+.stats b{color:var(--cream); font-family:var(--hand); font-size:17px; font-weight:700; font-variant-numeric:tabular-nums}
 .heat-wrap{overflow-x:auto; scrollbar-width:none; min-width:0; flex:1 1 auto; display:flex}
 .heat-wrap::-webkit-scrollbar{display:none}
 .heat-in{position:relative; width:max-content; padding-top:14px; margin-left:auto} /* auto margin, not justify-content, so an overflowing grid still scrolls */
 .heat-months{position:absolute; top:0; left:0; height:15px}
-.heat-months button{position:absolute; top:0; font-size:11px; color:var(--muted); white-space:nowrap; line-height:1; padding:1px 2px; margin-left:-2px}
-.heat-months button:hover{color:var(--red); background:none}
-.heat-months button.y{color:var(--graphite); font-weight:700}
+.heat-months button{position:absolute; top:0; font-size:11px; color:#cfd3c6; white-space:nowrap; line-height:1; padding:1px 2px; margin-left:-2px}
+.heat-months button:hover{color:#d8b56a; background:none}
+.heat-months button.y{color:var(--cream); font-weight:500}
 .heat{display:grid; grid-template-rows:repeat(7,9px); grid-auto-flow:column; grid-auto-columns:var(--cw,11px); gap:2px}
-.heat i{background:rgba(31,38,32,.08); border-radius:1px; cursor:pointer}
-.heat i.l1{background:rgba(122,90,30,.38)} .heat i.l2{background:rgba(122,90,30,.68)} .heat i.l3{background:var(--red)}
+.heat i{background:#4a5b4f; border-radius:1px; cursor:pointer}
+.heat i.l1{background:#7f8560} .heat i.l2{background:#b39c5e} .heat i.l3{background:#d8b56a}
 .heat i.blank{cursor:default}
 .heat i.out{background:transparent; cursor:default}
-.heat i:not(.out):hover{outline:1.5px solid var(--red)}
+.heat i:not(.out):not(.blank):hover{outline:1.5px solid var(--cream)}
 
 /* level 2: the month card */
 .mpanel{left:max(16px,env(safe-area-inset-left,0px)); top:calc(env(safe-area-inset-top,0px) + 14px); bottom:calc(env(safe-area-inset-bottom,0px) + var(--strip-h,48px) + 26px);
