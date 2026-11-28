@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -71,5 +71,32 @@ describe('runSync', () => {
     await expect(runSync({ client: d.client, folderId: 'x', publicDir: dir })).rejects.toThrow('drive 500');
     expect(readFileSync(manifestPath(), 'utf8')).toBe(before);
     expect(existsSync(join(dir, 'img/w', `${stableId('A')}.webp`))).toBe(true);
+  });
+
+  it('an unreadable image is skipped instead of blocking the sync', async () => {
+    const d = fakeDrive([f('A', '2026-03-02 broken.jpg'), f('B', '2026-03-05 fine.png')]);
+    d.client.download = async id => (id === 'A' ? Buffer.from('not an image') : png());
+    const r = await runSync({ client: d.client, folderId: 'x', publicDir: dir });
+    expect(r.skipped).toEqual([{ name: '2026-03-02 broken.jpg', reason: 'could not read image' }]);
+    expect(r.manifest.sketches.map(s => s.title)).toEqual(['fine']);
+  });
+
+  it('an image that breaks after an edit keeps its previous version', async () => {
+    const d = fakeDrive([f('A', '2026-03-02 first.jpg')]);
+    await runSync({ client: d.client, folderId: 'x', publicDir: dir });
+    d.files[0] = { ...d.files[0], modifiedTime: '2026-03-09T00:00:00Z' };
+    d.client.download = async () => Buffer.from('garbage');
+    const r = await runSync({ client: d.client, folderId: 'x', publicDir: dir });
+    expect(r.changed).toBe(false);
+    expect(r.manifest.sketches.map(s => s.title)).toEqual(['first']);
+  });
+
+  it('counts processed images so a rebuilt cache gets saved', async () => {
+    const d = fakeDrive([f('A', '2026-03-02 first.jpg')]);
+    expect((await runSync({ client: d.client, folderId: 'x', publicDir: dir })).processed).toBe(1);
+    expect((await runSync({ client: d.client, folderId: 'x', publicDir: dir })).processed).toBe(0);
+    rmSync(join(dir, 'img'), { recursive: true });
+    const r = await runSync({ client: d.client, folderId: 'x', publicDir: dir });
+    expect(r).toMatchObject({ changed: false, processed: 1 });
   });
 });

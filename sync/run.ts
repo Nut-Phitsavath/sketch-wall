@@ -19,12 +19,21 @@ export async function runSync(opts: { client: DriveClient; folderId: string; pub
   const plan = planSync(prev, files, has);
 
   // everything that can fail (downloads, decoding) happens before the manifest or old images are touched
-  const fresh: Sketch[] = [];
+  const fresh: Sketch[] = [], skipped = [...plan.skipped];
   for (const f of plan.process) {
     const id = stableId(f.id), { date, title } = parseFileName(f.name)!;
-    const { w, h } = await makeImages(await client.download(f.id), imgDir, id);
+    const buf = await client.download(f.id); // a Drive outage still fails the whole run
+    let size: { w: number; h: number };
+    try { size = await makeImages(buf, imgDir, id); }
+    catch {
+      // one bad file must not block every later sync: skip it, keep its last good version if it had one
+      skipped.push({ name: f.name, reason: 'could not read image' });
+      const old = prev?.sketches.find(s => s.driveId === f.id);
+      if (old && has(old.id)) fresh.push(old);
+      continue;
+    }
     fresh.push({ id, driveId: f.id, title, date, created: f.createdTime, modified: f.modifiedTime, name: f.name,
-      note: f.description?.trim() ?? '', w, h, wall: `img/w/${id}.webp`, full: `img/f/${id}.webp` });
+      note: f.description?.trim() ?? '', ...size, wall: `img/w/${id}.webp`, full: `img/f/${id}.webp` });
   }
   const sketches = sortSketches([...plan.keep, ...fresh]);
   assertUniqueIds(sketches.map(s => s.id));
@@ -39,7 +48,7 @@ export async function runSync(opts: { client: DriveClient; folderId: string; pub
     await mkdir(publicDir, { recursive: true });
     await writeFile(mPath, JSON.stringify(manifest, null, 2) + '\n');
   }
-  return { changed, manifest, skipped: plan.skipped as Skipped[] };
+  return { changed, manifest, skipped: skipped as Skipped[], processed: plan.process.length };
 }
 
 async function main() {
@@ -49,7 +58,7 @@ async function main() {
   const r = await runSync({ client: driveClient(key), folderId, publicDir: 'public' });
   for (const s of r.skipped) console.warn(`skipped: ${s.name} (${s.reason})`);
   console.log(`${r.manifest.sketches.length} sketches, changed=${r.changed}`);
-  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `changed=${r.changed}\n`);
+  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `changed=${r.changed}\nprocessed=${r.processed}\n`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

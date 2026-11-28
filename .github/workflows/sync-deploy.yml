@@ -44,22 +44,13 @@ jobs:
           GDRIVE_KEY: ${{ secrets.GDRIVE_KEY }}
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
 
+      # saved whenever images were made, including a full rebuild after the cache expired
       - name: Save images
-        if: steps.sync.outputs.changed == 'true'
+        if: steps.sync.outputs.processed != '0'
         uses: actions/cache/save@v4
         with:
           path: public/img
-          key: img-${{ hashFiles('public/manifest.json') }}
-
-      # committing the small manifest keeps the repo active, so GitHub doesn't pause the hourly schedule
-      - name: Commit manifest
-        if: steps.sync.outputs.changed == 'true'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/manifest.json
-          git commit -m "chore: sync manifest"
-          git push
+          key: img-${{ github.run_id }}
 
       - name: Test and build
         if: steps.sync.outputs.changed == 'true' || github.event_name != 'schedule'
@@ -69,7 +60,18 @@ jobs:
 
       - name: Deploy to Cloudflare Pages
         if: steps.sync.outputs.changed == 'true' || github.event_name != 'schedule'
-        run: npx --yes wrangler@4 pages deploy dist --project-name "${{ vars.PAGES_PROJECT || 'sketch-wall' }}" --branch main --commit-dirty=true
+        run: npx wrangler pages deploy dist --project-name "${{ vars.PAGES_PROJECT || 'sketch-wall' }}" --branch main --commit-dirty=true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # only after a successful deploy, so a failed deploy is retried next hour;
+      # the commit also keeps the repo active, so GitHub doesn't pause the hourly schedule
+      - name: Commit manifest
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/manifest.json
+          git commit -m "chore: sync manifest"
+          git push
