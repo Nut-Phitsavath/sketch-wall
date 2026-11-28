@@ -7,7 +7,7 @@ import { fmtMonth } from './format';
 const $ = (id: string) => document.getElementById(id)!;
 const daysIn = (k: string) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0)).getUTCDate();
 
-/** GitHub-style day grid + the four stats. Re-rendered each time the popover opens (width may have changed). */
+/** GitHub-style day grid + the four stats, in the always-visible bottom bar. Re-rendered on resize. */
 export function renderActivity(sketches: Sketch[], months: Month[], go: (r: Route) => void) {
   const st = stats(sketches, new Date().toISOString().slice(0, 10)), year = new Date().getUTCFullYear();
   $('stats').innerHTML = `<span><b>${st.total}</b> sketches</span><span><b>${st.thisYear}</b> in ${year}</span>`
@@ -29,6 +29,7 @@ export function renderActivity(sketches: Sketch[], months: Month[], go: (r: Rout
     html += `<i data-k="${iso.slice(0, 7)}" class="${n ? 'l' + Math.min(3, n) : ''}" title="${n || 'No'} sketch${n === 1 ? '' : 'es'} · ${label}"></i>`;
   }
   $('heat').innerHTML = html;
+  $('heatWrap').scrollLeft = $('heatWrap').scrollWidth; // start on the newest week
   $('heatMonths').innerHTML = months.map((m, i) => {
     const yr = m.k.endsWith('-01') || i === 0, has = m.sketches.length > 0;
     return `<button data-k="${m.k}" class="${yr ? 'y' : ''}" style="left:${Math.max(0, colOf(toDay(`${m.k}-01`))) * (c + 2)}px"`

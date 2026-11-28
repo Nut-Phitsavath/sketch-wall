@@ -23,7 +23,6 @@ async function boot() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; // the OS setting is the only switch
   const stripH = () => $('strip').offsetHeight + 30;
   const go = (r: Route) => {
-    closePops();
     const h = toHash(r);
     // stepping sketch→sketch or month→month replaces history, so Back always goes up a level (spec §6)
     const sideways = r.level === current.level && r.level > 1
@@ -39,21 +38,9 @@ async function boot() {
   scene.setReducedMotion(reduce);
   const viewer = createViewer(go, () => reduce);
 
-  // ---------- popovers ----------
-  const POPS: Record<string, string> = { bActivity: 'popActivity' };
-  function closePops(except?: string) {
-    for (const [b, p] of Object.entries(POPS)) if (b !== except) { $(p).hidden = true; $(b).setAttribute('aria-pressed', 'false'); }
-  }
-  const openPop = () => Object.entries(POPS).find(([, p]) => !$(p).hidden)?.[0];
-  for (const [b, p] of Object.entries(POPS)) {
-    $(b).onclick = () => {
-      const open = $(p).hidden;
-      closePops(b);
-      if (open && p === 'popActivity') renderActivity(manifest.sketches, months, go);
-      $(p).hidden = !open; $(b).setAttribute('aria-pressed', String(open));
-    };
-  }
-  $('stage').addEventListener('pointerdown', () => closePops());
+  // ---------- activity bar (always on screen; cell size follows the window) ----------
+  const activity = () => renderActivity(manifest.sketches, months, go);
+  activity();
 
   // ---------- years, empty wall ----------
   $('emptyNote').hidden = manifest.sketches.length > 0;
@@ -83,7 +70,7 @@ async function boot() {
       viewer.show(s, list, r.month, nums.get(s.id)!);
     } else if (viewer.open) viewer.hide();
     // the viewer is modal: everything behind it leaves the tab order
-    for (const id of ['stage', 'top', 'mpanel', 'strip', 'popActivity', 'emptyNote']) $(id).inert = r.level === 3;
+    for (const id of ['stage', 'top', 'mpanel', 'strip', 'emptyNote']) $(id).inert = r.level === 3;
     if (leavingViewer && r.level === 2) $('mBack').focus({ preventScroll: true });
   }
   addEventListener('hashchange', route);
@@ -92,8 +79,6 @@ async function boot() {
   addEventListener('keydown', e => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'Escape') {
-      const b = openPop();
-      if (b) { closePops(); $(b).focus(); return; }
       if (current.level === 3) go({ level: 2, month: current.month });
       else if (current.level === 2) go({ level: 1 });
       return;
@@ -118,7 +103,7 @@ async function boot() {
 
   const setStripVar = () => document.documentElement.style.setProperty('--strip-h', `${$('strip').offsetHeight}px`);
   new ResizeObserver(() => { setStripVar(); if (current.level >= 2) scene.setBand(band()); }).observe($('strip'));
-  addEventListener('resize', () => { if (current.level >= 2) scene.setBand(band()); });
+  addEventListener('resize', () => { activity(); if (current.level >= 2) scene.setBand(band()); });
   setStripVar();
   route();
 

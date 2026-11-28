@@ -30,16 +30,12 @@
   </div>
 </aside>
 
-<div class="hud pop card" id="popActivity" hidden>
-  <h2><span>activity</span><span class="lbl">click a day to open its month</span></h2>
-  <div class="stats" id="stats"></div>
-  <div class="heat-wrap" id="heatWrap"><div class="heat-in"><div class="heat-months" id="heatMonths"></div><div class="heat" id="heat"></div></div></div>
-</div>
 <div class="hud empty card" id="emptyNote" hidden>Nothing pinned up yet. New sketches appear here within the hour.</div>
 
-<div class="hud strip card" id="strip">
-  <button id="bActivity" aria-pressed="false" aria-controls="popActivity">Activity</button>
-</div>
+<footer class="hud strip card" id="strip" aria-label="Drawing activity">
+  <div class="stats" id="stats"></div>
+  <div class="heat-wrap" id="heatWrap"><div class="heat-in"><div class="heat-months" id="heatMonths"></div><div class="heat" id="heat"></div></div></div>
+</footer>
 
 <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vTitle">
   <div class="v-stage" id="vStage">

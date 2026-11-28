@@ -111,20 +111,34 @@ test('the page never scrolls sideways', async ({ page }) => {
   }
 });
 
-test('activity shows the stats and opens a month', async ({ page }) => {
+test('activity is on screen from the start and opens a month', async ({ page }) => {
   await ready(page);
-  await page.click('#bActivity');
+  await expect(page.locator('#stats')).toBeVisible();
   await expect(page.locator('#stats')).toContainText(`${manifest.sketches.length} sketches`);
+  await expect(page.locator('#bActivity')).toHaveCount(0);
   await page.locator('#heatMonths button:not([disabled])').last().click();
   await expect(page).toHaveURL(/#2026-04$/);
-  await expect(page.locator('#popActivity')).toBeHidden();
+});
+
+test('the bar starts on the newest week', async ({ page }) => {
+  await ready(page);
+  const atEnd = await page.locator('#heatWrap').evaluate(el => el.scrollLeft + el.clientWidth >= el.scrollWidth - 1);
+  expect(atEnd).toBe(true);
+});
+
+test('month card and bar never overlap', async ({ page }) => {
+  await ready(page, '/#2026-03');
+  const gap = () => page.evaluate(() => document.getElementById('strip')!.getBoundingClientRect().top - document.getElementById('mpanel')!.getBoundingClientRect().bottom);
+  expect(await gap()).toBeGreaterThanOrEqual(0);
+  await page.setViewportSize({ width: 700, height: 700 });
+  await page.waitForTimeout(200);
+  expect(await gap()).toBeGreaterThanOrEqual(0);
 });
 
 test('an empty wall says so instead of breaking', async ({ page }) => {
   const errors = await ready(page, 'http://localhost:4174/');
   await expect(page.locator('#emptyNote')).toBeVisible();
   await expect(page.locator('#emptyNote')).toHaveText(/Nothing pinned up yet/);
-  await page.click('#bActivity');
   await expect(page.locator('#stats')).toContainText('0 sketches');
   expect(errors).toEqual([]);
 });
