@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseFileName, stableId, sortSketches } from '../../sync/parse';
+import { parseFileName, sketchDate, stableId, sortSketches } from '../../sync/parse';
+import type { DriveFile } from '../../sync/plan';
 
 describe('parseFileName', () => {
   it('reads date and title', () => {
@@ -38,5 +39,26 @@ describe('sortSketches', () => {
       { date: '2026-03-02', created: '2026-03-03T09:00Z', name: 'b2' },
     ]);
     expect(out.map(s => s.name)).toEqual(['a', 'b2', 'c', 'b']);
+  });
+});
+
+describe('sketchDate', () => {
+  const file = (name: string, extra: Partial<DriveFile> = {}): DriveFile =>
+    ({ id: 'x', name, createdTime: '2026-11-25T09:00:00Z', modifiedTime: '2026-11-25T09:00:00Z', ...extra });
+
+  it('a date in the file name wins', () => {
+    expect(sketchDate(file('2026-03-02 hands.jpg', { imageMediaMetadata: { time: '2026:11:20 10:00:00' } })))
+      .toEqual({ date: '2026-03-02', title: 'hands' });
+  });
+  it('otherwise uses the date the photo was taken, and a camera name becomes untitled', () => {
+    expect(sketchDate(file('IMG_5242.jpg', { imageMediaMetadata: { time: '2026:11:20 14:03:11' } })))
+      .toEqual({ date: '2026-11-20', title: 'untitled' });
+  });
+  it('otherwise uses the upload date, and keeps a real name as the title', () => {
+    expect(sketchDate(file('cafe people.png'))).toEqual({ date: '2026-11-25', title: 'cafe people' });
+  });
+  it('ignores a broken photo date', () => {
+    expect(sketchDate(file('PXL_20261120.jpg', { imageMediaMetadata: { time: '0000:00:00 00:00:00' } })))
+      .toEqual({ date: '2026-11-25', title: 'untitled' });
   });
 });

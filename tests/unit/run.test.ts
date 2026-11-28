@@ -57,9 +57,9 @@ describe('runSync', () => {
   });
 
   it('reports skipped files', async () => {
-    const d = fakeDrive([f('A', 'IMG_1.jpg')]);
+    const d = fakeDrive([f('A', 'notes.txt')]);
     const r = await runSync({ client: d.client, folderId: 'x', publicDir: dir });
-    expect(r.skipped).toEqual([{ name: 'IMG_1.jpg', reason: 'no valid date' }]);
+    expect(r.skipped).toEqual([{ name: 'notes.txt', reason: 'not an image' }]);
   });
 
   it('a failed download leaves the manifest untouched', async () => {

@@ -3,7 +3,7 @@ name: sync and deploy
 # Hourly: read the Drive folder, make images, and if anything changed (or code was pushed) deploy to Cloudflare Pages.
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '*/15 * * * *' # every 15 min; free because the repo is public
   workflow_dispatch:
   push:
     branches: [main]

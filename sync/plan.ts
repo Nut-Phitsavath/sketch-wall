@@ -1,7 +1,10 @@
 import type { Manifest, Sketch } from '../shared/manifest';
-import { ACCEPTED, parseFileName } from './parse';
+import { ACCEPTED, sketchDate } from './parse';
 
-export interface DriveFile { id: string; name: string; description?: string; createdTime: string; modifiedTime: string }
+export interface DriveFile {
+  id: string; name: string; description?: string; createdTime: string; modifiedTime: string;
+  imageMediaMetadata?: { time?: string }; // photo 'date taken', read by Drive
+}
 export interface Skipped { name: string; reason: string }
 
 export function planSync(prev: Manifest | null, files: DriveFile[], hasImages: (id: string) => boolean) {
@@ -11,8 +14,7 @@ export function planSync(prev: Manifest | null, files: DriveFile[], hasImages: (
   for (const f of files) {
     if (/\.hei[cf]$/i.test(f.name)) { skipped.push({ name: f.name, reason: 'HEIC not supported' }); continue; }
     if (!ACCEPTED.test(f.name)) { skipped.push({ name: f.name, reason: 'not an image' }); continue; }
-    const parsed = parseFileName(f.name);
-    if (!parsed) { skipped.push({ name: f.name, reason: 'no valid date' }); continue; }
+    const parsed = sketchDate(f);
     seen.add(f.id);
     const o = old.get(f.id);
     if (o && o.modified === f.modifiedTime && hasImages(o.id)) {

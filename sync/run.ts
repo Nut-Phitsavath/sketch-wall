@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Manifest, Sketch } from '../shared/manifest';
 import { makeImages } from './images';
-import { parseFileName, sortSketches, stableId } from './parse';
+import { sketchDate, sortSketches, stableId } from './parse';
 import { assertUniqueIds, planSync, type DriveFile, type Skipped } from './plan';
 
 export interface DriveClient { list(folderId: string): Promise<DriveFile[]>; download(id: string): Promise<Buffer> }
@@ -21,7 +21,7 @@ export async function runSync(opts: { client: DriveClient; folderId: string; pub
   // everything that can fail (downloads, decoding) happens before the manifest or old images are touched
   const fresh: Sketch[] = [], skipped = [...plan.skipped];
   for (const f of plan.process) {
-    const id = stableId(f.id), { date, title } = parseFileName(f.name)!;
+    const id = stableId(f.id), { date, title } = sketchDate(f);
     const buf = await client.download(f.id); // a Drive outage still fails the whole run
     let size: { w: number; h: number };
     try { size = await makeImages(buf, imgDir, id); }

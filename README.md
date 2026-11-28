@@ -2,14 +2,14 @@
 
 Every sketch, taped up on one wall in the order it was drawn. Drop an image into a Google Drive folder and it shows up on the site within about an hour.
 
-How it works: a GitHub Action runs every hour, reads the Drive folder, makes two sizes of each image, and uploads the finished site to Cloudflare Pages. Images are never stored in git.
+How it works: a GitHub Action runs every 15 minutes, reads the Drive folder, makes two sizes of each image, and uploads the finished site to Cloudflare Pages. Images are never stored in git.
 
 ## Adding art
 
 1. Put the image in the **Sketch Wall** folder in Google Drive. JPG, PNG or WebP. (iPhone HEIC photos are skipped: export them as JPG first.)
-2. Name it with the date you drew it, a space, then the title:
+2. Naming is optional. Any name works: the date comes from when the photo was taken (or, failing that, the day you uploaded it). To set the date or a title yourself, start the name with the date drawn:
    `2026-03-02 two-minute gestures.jpg`
-   A file without a valid date at the start is skipped and listed in the Action log.
+   Camera names like `IMG_5242.jpg` show as "untitled"; any other name shows as the title.
 3. Optional note: right-click the file in Drive → **File information → Details**, and type into **Description** (for example `2B graphite, 20 min`). It shows under the sketch.
 
 Renaming a file updates its title and date. Deleting it removes it from the site at the next run. Links to a sketch keep working when you add or rename other sketches.
@@ -74,7 +74,7 @@ If the project ended up with a name other than `sketch-wall`, add a GitHub repos
 
 3. **Actions** tab → **sync and deploy → Run workflow**. When it goes green, open your `*.pages.dev` address.
 
-After that it runs on its own at 17 minutes past every hour. Runs where nothing changed finish in under a minute and deploy nothing.
+After that it runs on its own every 15 minutes (free, because the repo is public; keep it hourly if you make the repo private). Runs where nothing changed finish in under a minute and deploy nothing. For an instant update: **Actions → sync and deploy → Run workflow**.
 
 ### If it stops updating
 

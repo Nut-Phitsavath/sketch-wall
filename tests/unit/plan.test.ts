@@ -44,12 +44,11 @@ describe('planSync', () => {
   });
   it('skips bad files with a reason', () => {
     const r = planSync(null, [file('1', 'IMG_1.jpg'), file('2', '2026-03-02 x.heic'), file('3', 'notes.txt')], all);
+    expect(r.process.map(f => f.name)).toEqual(['IMG_1.jpg']); // no date in the name is fine now
     expect(r.skipped).toEqual([
-      { name: 'IMG_1.jpg', reason: 'no valid date' },
       { name: '2026-03-02 x.heic', reason: 'HEIC not supported' },
       { name: 'notes.txt', reason: 'not an image' },
     ]);
-    expect(r.process).toEqual([]);
   });
 });
 

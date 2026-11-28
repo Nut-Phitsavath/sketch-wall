@@ -84,11 +84,11 @@ Social media stays the place for reach; this site is the complete, ordered archi
 ## 7. Adding art (owner workflow)
 
 1. One Google Drive folder ("Sketch Wall"), flat, no subfolders.
-2. File name = date drawn + title: `2026-03-02 two-minute gestures.jpg`. `YYYY-MM-DD` then a space, then the title. Title shows as typed.
+2. File name is optional (changed 2026-11-28 at the owner's request). If it starts with `YYYY-MM-DD` then that is the date drawn and the rest is the title (`2026-03-02 two-minute gestures.jpg`). Otherwise the date is the photo's "date taken" (Drive `imageMediaMetadata.time`), else the upload day; camera names (`IMG_…`, `PXL_…`, `DSC…`) show as "untitled", other names as the title.
 3. Optional note: whatever the owner types in the file's Drive **Description** box (e.g. "2B graphite, 20 min") shows as the note. Empty → no note row.
 4. Removing a file from the folder removes it from the site at the next sync. Renaming updates title/date.
 5. Accepted: JPG, PNG, WebP (HEIC if the conversion library handles it cheaply; otherwise skip with a logged warning).
-6. A file whose name doesn't start with a valid date is skipped and reported in the sync log (not guessed from file dates; the owner chose the filename rule so the timeline and streaks are honest).
+6. (Superseded: files without a date in the name are no longer skipped; see point 2.) The sync runs every 15 minutes (public repo, free Actions minutes).
 
 ## 8. Architecture (decided)
 

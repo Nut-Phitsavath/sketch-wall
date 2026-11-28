@@ -16,12 +16,13 @@ export function driveClient(keyJson: string): DriveClient {
       do {
         const res = await drive.files.list({
           q: `'${folderId}' in parents and trashed = false`,
-          fields: 'nextPageToken, files(id, name, description, createdTime, modifiedTime)',
+          fields: 'nextPageToken, files(id, name, description, createdTime, modifiedTime, imageMediaMetadata(time))',
           pageSize: 1000,
           pageToken,
         });
         for (const f of res.data.files ?? []) {
-          out.push({ id: f.id!, name: f.name!, description: f.description ?? undefined, createdTime: f.createdTime!, modifiedTime: f.modifiedTime! });
+          out.push({ id: f.id!, name: f.name!, description: f.description ?? undefined, createdTime: f.createdTime!, modifiedTime: f.modifiedTime!,
+            imageMediaMetadata: f.imageMediaMetadata?.time ? { time: f.imageMediaMetadata.time } : undefined });
         }
         pageToken = res.data.nextPageToken ?? undefined;
       } while (pageToken);
