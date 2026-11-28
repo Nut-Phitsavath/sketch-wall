@@ -58,7 +58,7 @@ Social media stays the place for reach; this site is the complete, ordered archi
 - A 3D wall viewed straight on. Scroll wheel, horizontal drag/swipe and ← → move along it. Year buttons (top right) jump to the start of a year.
 - Each month is a block of columns under its tick. A column stacks up to 5 sketches; more sketches start a new column. Months with no sketches still take a short stretch of wall, so gaps in drawing are visible.
 - **Auto-fit zoom:** the camera picks the closest zoom at which every month on screen fits top to bottom (quiet stretches show sketches big; it pulls back only where a month stacks high). It must not oscillate. Prototype function: `needBottom()` / `fit()`.
-- Phones show at least ~2–3 months across, start at the first month, and centre the wall between the title card and the bottom strip.
+- Phones show at least ~2–3 months across, start at the first month, and centre the wall between the year buttons and the activity bar.
 - Hover a month (its sketches or its name) → red loop + corner marks. Click → Level 2.
 - No title card, no About, no motion button. Activity is an always-visible bottom bar (see `2026-11-28-trim-chrome-design.md`).
 
