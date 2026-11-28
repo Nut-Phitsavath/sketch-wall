@@ -1,0 +1,75 @@
+name: sync and deploy
+
+# Hourly: read the Drive folder, make images, and if anything changed (or code was pushed) deploy to Cloudflare Pages.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-deploy
+  cancel-in-progress: false
+
+jobs:
+  sync-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # processed images live only in the Actions cache; if it's gone, the sync rebuilds them from Drive
+      - name: Restore images
+        uses: actions/cache/restore@v4
+        with:
+          path: public/img
+          key: img-none
+          restore-keys: img-
+
+      - name: Sync from Google Drive
+        id: sync
+        run: npm run sync
+        env:
+          GDRIVE_KEY: ${{ secrets.GDRIVE_KEY }}
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
+
+      - name: Save images
+        if: steps.sync.outputs.changed == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: public/img
+          key: img-${{ hashFiles('public/manifest.json') }}
+
+      # committing the small manifest keeps the repo active, so GitHub doesn't pause the hourly schedule
+      - name: Commit manifest
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/manifest.json
+          git commit -m "chore: sync manifest"
+          git push
+
+      - name: Test and build
+        if: steps.sync.outputs.changed == 'true' || github.event_name != 'schedule'
+        run: |
+          npm test
+          npm run build
+
+      - name: Deploy to Cloudflare Pages
+        if: steps.sync.outputs.changed == 'true' || github.event_name != 'schedule'
+        run: npx --yes wrangler@4 pages deploy dist --project-name "${{ vars.PAGES_PROJECT || 'sketch-wall' }}" --branch main --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
