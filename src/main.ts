@@ -6,19 +6,12 @@ import type { Manifest } from '../shared/manifest';
 import { buildMonths, numberOf } from './data';
 import { parseHash, resolve, toHash, type Route } from './router';
 import { createScene } from './scene';
-import { renderAbout } from './ui/about';
 import { renderActivity } from './ui/activity';
 import { renderMonthCard } from './ui/monthCard';
 import { createViewer } from './ui/viewer';
 
 declare const __TEST_HOOK__: boolean;
 const $ = (id: string) => document.getElementById(id)!;
-
-const HINTS = {
-  1: 'Scroll to walk the timeline. Click a month to open it.',
-  2: 'Click a sketch to open it. Esc goes back.',
-  3: 'Scroll to zoom, drag to look around. Esc goes back.',
-};
 
 async function boot() {
   // canvas lettering needs the hand font loaded before textures are drawn
@@ -27,7 +20,7 @@ async function boot() {
   const months = buildMonths(manifest.sketches), nums = numberOf(manifest.sketches);
   let current: Route = { level: 1 };
 
-  let reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; // the OS setting is the only switch
   const stripH = () => $('strip').offsetHeight + 30;
   const go = (r: Route) => {
     closePops();
@@ -47,7 +40,7 @@ async function boot() {
   const viewer = createViewer(go, () => reduce);
 
   // ---------- popovers ----------
-  const POPS: Record<string, string> = { bActivity: 'popActivity', bAbout: 'popAbout' };
+  const POPS: Record<string, string> = { bActivity: 'popActivity' };
   function closePops(except?: string) {
     for (const [b, p] of Object.entries(POPS)) if (b !== except) { $(p).hidden = true; $(b).setAttribute('aria-pressed', 'false'); }
   }
@@ -60,31 +53,26 @@ async function boot() {
       $(p).hidden = !open; $(b).setAttribute('aria-pressed', String(open));
     };
   }
-  renderAbout($('aboutBody'));
   $('stage').addEventListener('pointerdown', () => closePops());
 
-  // ---------- title card, years, motion ----------
-  if (!manifest.sketches.length) HINTS[1] = 'Nothing pinned up yet. New sketches appear here within the hour.';
+  // ---------- years, empty wall ----------
+  $('emptyNote').hidden = manifest.sketches.length > 0;
   const years = [...new Set(months.map(m => m.k.slice(0, 4)))];
   $('years').innerHTML = years.length > 1 ? years.map(y => `<button data-y="${y}">${y}</button>`).join('') : '';
   $('years').onclick = e => { const b = (e.target as HTMLElement).closest('button'); if (b) scene.jumpToYear(b.dataset.y!); };
-  const motion = $('bMotion');
-  motion.setAttribute('aria-pressed', String(reduce));
-  motion.onclick = () => { reduce = !reduce; motion.setAttribute('aria-pressed', String(reduce)); scene.setReducedMotion(reduce); };
 
   // ---------- routing ----------
   function band() {
     const panel = $('mpanel').getBoundingClientRect();
     return innerWidth >= 900
-      ? { l: panel.right + 36, r: innerWidth - 36, t: 104, b: innerHeight - stripH() - 24 }
-      : { l: 16, r: innerWidth - 16, t: Math.max(110, $('top').getBoundingClientRect().bottom + 16), b: panel.top - 18 };
+      ? { l: panel.right + 36, r: innerWidth - 36, t: Math.max(40, $('top').getBoundingClientRect().bottom + 16), b: innerHeight - stripH() - 24 }
+      : { l: 16, r: innerWidth - 16, t: Math.max(40, $('top').getBoundingClientRect().bottom + 16), b: panel.top - 18 };
   }
   function route() {
     const want = parseHash(location.hash), r = resolve(want, months);
     if (toHash(r) !== toHash(want)) history.replaceState(null, '', toHash(r) || location.pathname + location.search);
     const leavingViewer = current.level === 3 && r.level < 3;
     current = r;
-    $('hint').textContent = HINTS[r.level];
     $('years').hidden = r.level > 1;
     $('mpanel').hidden = r.level < 2;
     if (r.level !== 1) renderMonthCard(r.month, months, go);
@@ -95,7 +83,7 @@ async function boot() {
       viewer.show(s, list, r.month, nums.get(s.id)!);
     } else if (viewer.open) viewer.hide();
     // the viewer is modal: everything behind it leaves the tab order
-    for (const id of ['stage', 'top', 'mpanel', 'strip', 'popActivity', 'popAbout']) $(id).inert = r.level === 3;
+    for (const id of ['stage', 'top', 'mpanel', 'strip', 'popActivity', 'emptyNote']) $(id).inert = r.level === 3;
     if (leavingViewer && r.level === 2) $('mBack').focus({ preventScroll: true });
   }
   addEventListener('hashchange', route);

@@ -69,6 +69,4 @@ npm test          # unit tests
 npm run e2e       # browser tests (uses your installed Chrome)
 ```
 
-The About text and social links live in `src/ui/about.ts`.
-
 Specs and the approved prototype: `docs/superpowers/specs/` and `docs/prototype/sketch-wall.html`.

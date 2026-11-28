@@ -12,10 +12,6 @@
 <canvas id="stage" tabindex="0" aria-label="A wall of toned drawing paper with sketches taped along a hand-drawn timeline. Left and right arrows walk along it; Enter opens the month in the middle."></canvas>
 
 <div class="hud top" id="top">
-  <div class="brand card">
-    <h1>sketch wall</h1>
-    <p id="hint">Scroll to walk the timeline. Click a month to open it.</p>
-  </div>
   <div class="years card" id="years" role="group" aria-label="Jump to year"></div>
 </div>
 
@@ -39,16 +35,10 @@
   <div class="stats" id="stats"></div>
   <div class="heat-wrap" id="heatWrap"><div class="heat-in"><div class="heat-months" id="heatMonths"></div><div class="heat" id="heat"></div></div></div>
 </div>
-<div class="hud pop card about" id="popAbout" hidden>
-  <h2><span>about</span></h2>
-  <div id="aboutBody"></div>
-</div>
+<div class="hud empty card" id="emptyNote" hidden>Nothing pinned up yet. New sketches appear here within the hour.</div>
 
 <div class="hud strip card" id="strip">
   <button id="bActivity" aria-pressed="false" aria-controls="popActivity">Activity</button>
-  <button id="bAbout" aria-pressed="false" aria-controls="popAbout">About</button>
-  <span class="sep" aria-hidden="true"></span>
-  <button id="bMotion" aria-pressed="false">Reduce motion</button>
 </div>
 
 <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vTitle">

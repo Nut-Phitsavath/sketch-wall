@@ -69,6 +69,7 @@ test('back from a sketch goes to the month, however many sketches were stepped t
 test('month to month replaces history too', async ({ page }) => {
   await ready(page);
   await page.goto('/#2026-03');
+  await expect(page.locator('#mpanel')).toBeVisible();
   await page.keyboard.press('ArrowRight');
   await expect(page).toHaveURL(/#2026-04$/);
   await page.goBack();
@@ -121,8 +122,15 @@ test('activity shows the stats and opens a month', async ({ page }) => {
 
 test('an empty wall says so instead of breaking', async ({ page }) => {
   const errors = await ready(page, 'http://localhost:4174/');
-  await expect(page.locator('#hint')).toHaveText(/Nothing pinned up yet/);
+  await expect(page.locator('#emptyNote')).toBeVisible();
+  await expect(page.locator('#emptyNote')).toHaveText(/Nothing pinned up yet/);
   await page.click('#bActivity');
   await expect(page.locator('#stats')).toContainText('0 sketches');
   expect(errors).toEqual([]);
+});
+
+test('only the art and the timeline: no title card, About or motion button', async ({ page }) => {
+  await ready(page);
+  for (const sel of ['#bAbout', '#bMotion', '.brand']) await expect(page.locator(sel)).toHaveCount(0);
+  await expect(page.locator('#emptyNote')).toBeHidden();
 });

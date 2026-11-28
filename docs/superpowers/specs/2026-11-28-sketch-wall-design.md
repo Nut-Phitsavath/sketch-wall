@@ -50,7 +50,7 @@ Social media stays the place for reach; this site is the complete, ordered archi
 - **Sketches:** taped up with two strips of masking tape, a soft shadow, very slight paper curl, a small pencil caption under each: `004 · mar 02` (running number in date order · month day).
 - **Selection marks:** hovering or opening a month draws a red-pencil loop around its name; the hovered month block or sketch gets red pencil corner marks.
 - **Panels:** white paper cards with a slightly uneven pencil border (asymmetric border-radius) and a small offset shadow.
-- **Motion:** camera glides between views; sketches lift off the wall into the month grid. Nothing moves on its own except a barely visible parallax with the mouse on desktop. Everything respects `prefers-reduced-motion` and a visible reduce-motion setting.
+- **Motion:** camera glides between views; sketches lift off the wall into the month grid. Nothing moves on its own except a barely visible parallax with the mouse on desktop. Everything respects `prefers-reduced-motion` (the OS setting is the only switch; amended by `2026-11-28-trim-chrome-design.md`).
 
 ## 6. Behaviour
 
@@ -60,7 +60,7 @@ Social media stays the place for reach; this site is the complete, ordered archi
 - **Auto-fit zoom:** the camera picks the closest zoom at which every month on screen fits top to bottom (quiet stretches show sketches big; it pulls back only where a month stacks high). It must not oscillate. Prototype function: `needBottom()` / `fit()`.
 - Phones show at least ~2–3 months across, start at the first month, and centre the wall between the title card and the bottom strip.
 - Hover a month (its sketches or its name) → red loop + corner marks. Click → Level 2.
-- Bottom strip: **Activity** · **About** (plus **Prototype** tools only in the prototype; not on the real site).
+- No title card, no About, no motion button. Activity is an always-visible bottom bar (see `2026-11-28-trim-chrome-design.md`).
 
 ### Level 2: Month (`#YYYY-MM`)
 - Camera moves to the month; its sketches lift off the wall and lay out in a grid sized to fill the free screen area (grid chosen to maximise total sketch area). Other sketches dim.
@@ -72,12 +72,9 @@ Social media stays the place for reach; this site is the complete, ordered archi
 - Zoom to see pencil strokes: wheel, double-click, pinch, +/−/Fit buttons, keyboard + − 0; drag to pan when zoomed; swipe to change sketch when not zoomed. ← → step within the month. Esc / back → Level 2.
 - The viewer loads the full-size image; the wall only ever loads small versions.
 
-### Activity (popover)
+### Activity (always-visible bottom bar)
 - Daily grid like GitHub contributions: one square per day across the whole timeline, shade by sketches that day (0, 1, 2, 3+); hover shows date and count; click a day → that month (Level 2). Month labels above are clickable.
 - Stats: total sketches, sketches this year, longest streak (consecutive days), busiest month.
-
-### About (popover)
-- Short text from the owner plus social links. Owner to supply; ship with a placeholder until then.
 
 ### Routing
 - Hash routes only (`#2026-03`, `#2026-03-<id>`); real back/forward navigation; a shared link opens straight on that month or sketch.

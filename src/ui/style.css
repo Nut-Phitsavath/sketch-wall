@@ -21,17 +21,13 @@ button:disabled{opacity:.4; cursor:default}
 :focus-visible{outline:2px dashed var(--red); outline-offset:2px}
 
 .top{top:calc(env(safe-area-inset-top,0px) + 14px); left:max(16px,env(safe-area-inset-left,0px)); right:max(16px,env(safe-area-inset-right,0px));
-  display:flex; justify-content:space-between; align-items:flex-start; gap:10px; pointer-events:none; flex-wrap:wrap}
+  display:flex; justify-content:flex-end; align-items:flex-start; gap:10px; pointer-events:none; flex-wrap:wrap}
 .top > *{pointer-events:auto}
-.brand{padding:8px 16px 10px}
-.brand h1{margin:0; font-family:var(--hand); font-weight:400; font-size:38px; line-height:.9}
-.brand p{margin:2px 0 0; font-size:14px; color:var(--muted)}
 .years{display:flex; gap:2px; padding:4px; max-width:100%; overflow-x:auto; scrollbar-width:none}
 .years::-webkit-scrollbar{display:none}
 .years:empty{display:none}
 .years button{font-family:var(--hand); font-size:24px; padding:0 12px}
 .strip{left:50%; transform:translateX(-50%); width:max-content; bottom:calc(env(safe-area-inset-bottom,0px) + 14px); display:flex; flex-wrap:wrap; align-items:center; gap:2px; padding:4px; max-width:calc(100% - 32px); justify-content:center}
-.strip .sep{width:1.6px; align-self:stretch; background:var(--line); margin:4px 6px; opacity:.5}
 .pop{left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom,0px) + var(--strip-h,48px) + 24px); width:min(820px,calc(100% - 32px)); padding:12px 16px; max-height:calc(100% - 140px); overflow-y:auto}
 .pop h2{margin:0 0 6px; font-family:var(--hand); font-weight:400; font-size:30px; line-height:1; display:flex; justify-content:space-between; gap:12px; align-items:baseline}
 .stats{display:flex; flex-wrap:wrap; gap:2px 18px; font-size:14px; color:var(--muted); margin-bottom:8px}
@@ -48,12 +44,9 @@ button:disabled{opacity:.4; cursor:default}
 .heat i.l1{background:rgba(38,38,42,.32)} .heat i.l2{background:rgba(38,38,42,.6)} .heat i.l3{background:var(--graphite)}
 .heat i.out{background:transparent; cursor:default}
 .heat i:not(.out):hover{outline:1.5px solid var(--red)}
-.about p{margin:0 0 8px; font-size:16px; line-height:1.55; max-width:60ch}
-.about .ph{color:var(--muted); font-size:14px}
-.about a{color:var(--blue)}
 
 /* level 2: the month card */
-.mpanel{left:max(16px,env(safe-area-inset-left,0px)); top:calc(env(safe-area-inset-top,0px) + 96px); bottom:calc(env(safe-area-inset-bottom,0px) + var(--strip-h,48px) + 26px);
+.mpanel{left:max(16px,env(safe-area-inset-left,0px)); top:calc(env(safe-area-inset-top,0px) + 14px); bottom:calc(env(safe-area-inset-bottom,0px) + var(--strip-h,48px) + 26px);
   width:320px; padding:14px 18px 16px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; scrollbar-width:none}
 .mpanel::-webkit-scrollbar{display:none}
 .m-name{margin:0; font-family:var(--hand); font-weight:400; font-size:76px; line-height:.8; color:var(--graphite)}
@@ -102,4 +95,5 @@ button:disabled{opacity:.4; cursor:default}
   .v-side{margin:0 12px calc(env(safe-area-inset-bottom,0px) + 12px); max-height:40vh; padding:12px 14px; gap:8px}
   .v-title{font-size:34px} .v-zoom{bottom:12px}
 }
-@media (max-width:640px){ .brand{flex:1 1 100%} .brand h1{font-size:32px} }
+/* empty wall: a small pencil card in the middle, above the bar */
+.empty{left:50%; top:50%; transform:translate(-50%,-50%); padding:10px 18px; font-size:16px; max-width:calc(100% - 32px); text-align:center}
