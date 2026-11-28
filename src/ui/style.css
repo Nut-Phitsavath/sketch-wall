@@ -72,8 +72,9 @@ button:disabled{opacity:.4; cursor:default}
 
 /* level 3: the viewer */
 .viewer{position:fixed; inset:0; z-index:20; background:rgba(220,220,215,.96); display:grid; grid-template-columns:minmax(0,1fr) 330px}
-.v-stage{position:relative; overflow:hidden; touch-action:none; cursor:zoom-in}
-.v-stage.zoomed{cursor:grab}
+.v-stage{position:relative; overflow:hidden; touch-action:none; cursor:pointer}
+.v-stage img{cursor:zoom-in}
+.v-stage.zoomed img{cursor:grab}
 .v-stage img{position:absolute; left:50%; top:50%; transform-origin:center; user-select:none; -webkit-user-drag:none; background:var(--card); box-shadow:3px 6px 0 rgba(0,0,0,.08), 0 18px 40px -18px rgba(0,0,0,.35)}
 .v-side{margin:16px max(16px,env(safe-area-inset-right,0px)) 16px 0; padding:18px 20px; display:flex; flex-direction:column; gap:12px; overflow-y:auto}
 .v-title{margin:0; font-family:var(--hand); font-weight:400; font-size:46px; line-height:.9; text-wrap:balance; overflow-wrap:anywhere}

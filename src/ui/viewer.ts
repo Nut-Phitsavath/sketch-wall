@@ -40,14 +40,21 @@ export function createViewer(go: (r: Route) => void, reduce: () => boolean) {
   $('zOut').onclick = () => zoomCentre(1 / 1.5);
   $('zFit').onclick = () => { z = { s: 1, x: 0, y: 0 }; apply(); };
   stage.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.0018), e.clientX, e.clientY); }, { passive: false });
-  stage.addEventListener('dblclick', e => {
-    if ((e.target as HTMLElement).closest('button')) return;
-    if (z.s > 1) { z = { s: 1, x: 0, y: 0 }; apply(); } else zoomBy(2.6, e.clientX, e.clientY);
+  // click on the art toggles zoom; click on the empty stage goes back to the month. A drag is not a click.
+  // Hit-test by bounds: pointer capture on the stage makes e.target unreliable.
+  stage.addEventListener('click', e => {
+    if ((e.target as HTMLElement).closest('button') || dragged) return;
+    const r = img.getBoundingClientRect();
+    const onArt = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!onArt) { if (cur) go({ level: 2, month: cur.month }); }
+    else if (z.s > 1) { z = { s: 1, x: 0, y: 0 }; apply(); } else zoomBy(2.6, e.clientX, e.clientY);
   });
   const ptrs = new Map<number, { x: number; y: number }>();
   let pinch: { d: number; s: number } | null = null, pan: { x: number; y: number; sx: number } | null = null;
+  let down = { x: 0, y: 0 }, dragged = false;
   stage.addEventListener('pointerdown', e => {
     if ((e.target as HTMLElement).closest('button')) return;
+    if (!ptrs.size) { down = { x: e.clientX, y: e.clientY }; dragged = false; }
     stage.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: z.s }; pan = null; }
     else pan = { x: e.clientX - z.x, y: e.clientY - z.y, sx: e.clientX };
@@ -55,6 +62,7 @@ export function createViewer(go: (r: Route) => void, reduce: () => boolean) {
   stage.addEventListener('pointermove', e => {
     if (!ptrs.has(e.pointerId)) return;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size > 1 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) dragged = true;
     if (pinch && ptrs.size === 2) {
       const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
       zoomBy((pinch.s * d) / pinch.d / z.s, (a.x + b.x) / 2, (a.y + b.y) / 2);

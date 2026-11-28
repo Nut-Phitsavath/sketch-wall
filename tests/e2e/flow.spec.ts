@@ -66,6 +66,24 @@ test('back from a sketch goes to the month, however many sketches were stepped t
   await expect(page).toHaveURL(/#$|\/$/);
 });
 
+test('click the art to zoom, click around it to go back to the month', async ({ page }) => {
+  const errors = await ready(page);
+  await page.goto(`/#2026-03-${march[0].id}`);
+  const stage = page.locator('#vStage');
+  await expect(page.locator('#viewer')).toBeVisible();
+  await page.waitForTimeout(400); // open animation
+  const art = (await page.locator('#vImg').boundingBox())!;
+  await page.mouse.click(art.x + art.width / 2, art.y + art.height / 2);
+  await expect(stage).toHaveClass(/zoomed/);
+  await page.mouse.click(art.x + art.width / 2, art.y + art.height / 2);
+  await expect(stage).not.toHaveClass(/zoomed/);
+  const box = (await stage.boundingBox())!;
+  await page.mouse.click(box.x + 8, box.y + 8);
+  await expect(page).toHaveURL(/#2026-03$/);
+  await expect(page.locator('#viewer')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('month to month replaces history too', async ({ page }) => {
   await ready(page);
   await page.goto('/#2026-03');
