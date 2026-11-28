@@ -1,6 +1,7 @@
-import '@fontsource/nanum-pen-script/latin-400.css';
-import '@fontsource/kalam/latin-400.css';
-import '@fontsource/kalam/latin-700.css';
+import '@fontsource/libre-caslon-text/latin-400.css';
+import '@fontsource/libre-caslon-text/latin-700.css';
+import '@fontsource/dm-mono/latin-400.css';
+import '@fontsource/dm-mono/latin-500.css';
 import './ui/style.css';
 import type { Manifest } from '../shared/manifest';
 import { buildMonths, numberOf } from './data';
@@ -14,8 +15,8 @@ declare const __TEST_HOOK__: boolean;
 const $ = (id: string) => document.getElementById(id)!;
 
 async function boot() {
-  // canvas lettering needs the hand font loaded before textures are drawn
-  await Promise.race([document.fonts.load('120px "Nanum Pen Script"'), new Promise(r => setTimeout(r, 2500))]);
+  // canvas lettering needs both wall fonts loaded before textures are drawn
+  await Promise.race([Promise.all([document.fonts.load('120px "Libre Caslon Text"'), document.fonts.load('80px "DM Mono"')]), new Promise(r => setTimeout(r, 2500))]);
   const manifest: Manifest = await fetch('manifest.json', { cache: 'no-cache' }).then(r => r.json());
   const months = buildMonths(manifest.sketches), nums = numberOf(manifest.sketches);
   let current: Route = { level: 1 };

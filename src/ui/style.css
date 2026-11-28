@@ -1,8 +1,9 @@
-/* Sketchbook: grey toned drawing paper, graphite, white charcoal, one blue and one red pencil. Single committed light look. */
+/* Museum green: sage painted wall, gilt frames, cream museum-label cards with ink text and one bronze accent.
+   Token names kept from the sketchbook look so the rules below didn't move: --blue and --red are both the bronze accent now. */
 :root{
-  --toned:#c3c3be; --card:#fbfbf8; --graphite:#26262a; --muted:#55555b; --line:#26262a;
-  --blue:#2f4f9a; --red:#b8322a; --tape:#e8dfc6;
-  --hand:"Nanum Pen Script","Segoe Print",cursive; --ui:"Kalam","Segoe Print",cursive;
+  --toned:#3e4d42; --card:#f1ece0; --graphite:#1f2620; --muted:#4f5a50; --line:rgba(31,38,32,.28);
+  --blue:#7a5a1e; --red:#7a5a1e; --cream:#eee9dc;
+  --hand:"Libre Caslon Text",Georgia,serif; --ui:"DM Mono",ui-monospace,monospace;
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -11,14 +12,14 @@ html,body{height:100%; margin:0}
 body{background:var(--toned); color:var(--graphite); font-family:var(--ui); overflow:hidden}
 #stage{position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab}
 .hud{position:fixed; z-index:5}
-/* a paper card with a slightly uneven pencil border */
-.card{background:var(--card); border:1.6px solid var(--line); border-radius:3px 14px 4px 12px / 12px 4px 14px 3px; box-shadow:2px 3px 0 rgba(0,0,0,.1)}
-.lbl{font-size:12px; font-weight:700; letter-spacing:.02em; text-transform:lowercase; color:var(--blue)}
-button{font:inherit; font-size:15px; font-weight:400; color:var(--graphite); background:transparent; border:0; padding:5px 11px; cursor:pointer; line-height:1.3; border-radius:3px 9px 3px 8px / 8px 3px 9px 3px}
-button:hover{background:rgba(47,79,154,.09)}
-button[aria-pressed="true"]{background:var(--blue); color:#fff}
+/* a museum label card: cream stock, hairline edge, soft drop onto the wall */
+.card{background:var(--card); border:1px solid var(--line); border-radius:2px; box-shadow:0 12px 26px -14px rgba(11,20,14,.7)}
+.lbl{font-size:11px; font-weight:500; letter-spacing:.14em; text-transform:uppercase; color:var(--blue)}
+button{font:inherit; font-size:13px; font-weight:400; color:var(--graphite); background:transparent; border:0; padding:6px 11px; cursor:pointer; line-height:1.3; border-radius:2px}
+button:hover{background:rgba(122,90,30,.1)}
+button[aria-pressed="true"]{background:var(--graphite); color:var(--card)}
 button:disabled{opacity:.4; cursor:default}
-:focus-visible{outline:2px dashed var(--red); outline-offset:2px}
+:focus-visible{outline:2px solid var(--red); outline-offset:2px}
 
 .top{top:calc(env(safe-area-inset-top,0px) + 14px); left:max(16px,env(safe-area-inset-left,0px)); right:max(16px,env(safe-area-inset-right,0px));
   display:flex; justify-content:flex-end; align-items:flex-start; gap:10px; pointer-events:none; flex-wrap:wrap}
@@ -26,10 +27,10 @@ button:disabled{opacity:.4; cursor:default}
 .years{display:flex; gap:2px; padding:4px; max-width:100%; overflow-x:auto; scrollbar-width:none}
 .years::-webkit-scrollbar{display:none}
 .years:empty{display:none}
-.years button{font-family:var(--hand); font-size:24px; padding:0 12px}
+.years button{font-family:var(--hand); font-size:16px; letter-spacing:.12em; padding:4px 12px}
 .strip{left:max(16px,env(safe-area-inset-left,0px)); right:max(16px,env(safe-area-inset-right,0px)); bottom:calc(env(safe-area-inset-bottom,0px) + 12px); display:flex; align-items:center; gap:10px 28px; padding:6px 14px 8px}
-.stats{display:flex; flex-wrap:wrap; gap:2px 18px; font-size:16px; color:var(--muted); flex:none; margin:0}
-.stats b{color:var(--graphite); font-weight:700; font-variant-numeric:tabular-nums}
+.stats{display:flex; flex-wrap:wrap; gap:2px 18px; font-size:13px; color:var(--muted); flex:none; margin:0}
+.stats b{color:var(--graphite); font-family:var(--hand); font-size:17px; font-weight:700; font-variant-numeric:tabular-nums}
 .heat-wrap{overflow-x:auto; scrollbar-width:none; min-width:0; flex:1 1 auto; display:flex}
 .heat-wrap::-webkit-scrollbar{display:none}
 .heat-in{position:relative; width:max-content; padding-top:14px; margin-left:auto} /* auto margin, not justify-content, so an overflowing grid still scrolls */
@@ -38,8 +39,9 @@ button:disabled{opacity:.4; cursor:default}
 .heat-months button:hover{color:var(--red); background:none}
 .heat-months button.y{color:var(--graphite); font-weight:700}
 .heat{display:grid; grid-template-rows:repeat(7,9px); grid-auto-flow:column; grid-auto-columns:var(--cw,11px); gap:2px}
-.heat i{background:rgba(38,38,42,.07); border-radius:2px; cursor:pointer}
-.heat i.l1{background:rgba(38,38,42,.32)} .heat i.l2{background:rgba(38,38,42,.6)} .heat i.l3{background:var(--graphite)}
+.heat i{background:rgba(31,38,32,.08); border-radius:1px; cursor:pointer}
+.heat i.l1{background:rgba(122,90,30,.38)} .heat i.l2{background:rgba(122,90,30,.68)} .heat i.l3{background:var(--red)}
+.heat i.blank{cursor:default}
 .heat i.out{background:transparent; cursor:default}
 .heat i:not(.out):hover{outline:1.5px solid var(--red)}
 
@@ -47,53 +49,53 @@ button:disabled{opacity:.4; cursor:default}
 .mpanel{left:max(16px,env(safe-area-inset-left,0px)); top:calc(env(safe-area-inset-top,0px) + 14px); bottom:calc(env(safe-area-inset-bottom,0px) + var(--strip-h,48px) + 26px);
   width:320px; padding:14px 18px 16px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; scrollbar-width:none}
 .mpanel::-webkit-scrollbar{display:none}
-.m-name{margin:0; font-family:var(--hand); font-weight:400; font-size:76px; line-height:.8; color:var(--graphite)}
-.m-year{font-family:var(--hand); font-size:30px; line-height:1; color:var(--blue)}
-.m-count{display:flex; align-items:baseline; gap:8px; font-size:15px; color:var(--muted)}
-.m-count b{font-family:var(--hand); font-weight:400; font-size:48px; line-height:.8; color:var(--red)}
+.m-name{margin:0; font-family:var(--hand); font-weight:400; font-size:48px; line-height:1; letter-spacing:-.01em; color:var(--graphite)}
+.m-year{font-family:var(--ui); font-size:13px; letter-spacing:.2em; line-height:1; color:var(--blue)}
+.m-count{display:flex; align-items:baseline; gap:8px; font-size:13px; color:var(--muted)}
+.m-count b{font-family:var(--hand); font-weight:400; font-size:36px; line-height:.9; color:var(--red)}
 .cal-lbl{margin-bottom:4px}
 .cal{display:grid; grid-template-columns:repeat(7,1fr); gap:2px}
 .cal span{font-size:12px; text-align:center; color:var(--muted)}
 .cal i, .cal button{aspect-ratio:1; display:grid; place-items:center; font-style:normal; font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums; border-radius:50%; padding:0}
-.cal button{color:var(--graphite); font-weight:700; box-shadow:inset 0 0 0 2px var(--red); border-radius:48% 52% 45% 55% / 55% 45% 52% 48%; transform:rotate(-8deg)}
-.cal button:hover{background:rgba(184,50,42,.12)}
+.cal button{color:var(--graphite); font-weight:500; box-shadow:inset 0 0 0 1.5px var(--red)}
+.cal button:hover{background:rgba(122,90,30,.12)}
 .m-range{font-size:14px; color:var(--muted); line-height:1.45}
 .m-range b{color:var(--graphite)}
 .m-nav{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:auto}
-.m-nav button{border:1.6px solid var(--line)}
-.m-nav .back{grid-column:1 / -1; background:var(--graphite); color:#fff}
+.m-nav button{border:1px solid var(--line)}
+.m-nav .back{grid-column:1 / -1; background:var(--graphite); color:var(--card)}
 @media (max-width:899px){
   .mpanel{top:auto; bottom:calc(env(safe-area-inset-bottom,0px) + var(--strip-h,48px) + 22px); right:max(16px,env(safe-area-inset-right,0px)); width:auto;
     padding:10px 14px; gap:6px; display:grid; grid-template-columns:1fr auto; align-items:end}
   .mpanel .lbl,.calwrap,.m-range{display:none}
-  .m-name{font-size:46px} .m-year{font-size:22px} .m-count b{font-size:32px}
+  .m-name{font-size:32px} .m-year{font-size:12px} .m-count b{font-size:26px}
   .m-nav{grid-column:1 / -1; grid-template-columns:repeat(3,auto); justify-content:start; margin:0} .m-nav .back{grid-column:auto}
 }
 
 /* level 3: the viewer */
-.viewer{position:fixed; inset:0; z-index:20; background:rgba(220,220,215,.96); display:grid; grid-template-rows:minmax(0,1fr) auto}
+.viewer{position:fixed; inset:0; z-index:20; background:rgba(52,66,57,.97); display:grid; grid-template-rows:minmax(0,1fr) auto}
 .v-stage{position:relative; overflow:hidden; touch-action:none; cursor:pointer}
 .v-stage img{cursor:zoom-in}
 .v-stage.zoomed img{cursor:grab}
-.v-stage img{position:absolute; left:50%; top:50%; transform-origin:center; user-select:none; -webkit-user-drag:none; background:var(--card); box-shadow:3px 6px 0 rgba(0,0,0,.08), 0 18px 40px -18px rgba(0,0,0,.35)}
+.v-stage img{position:absolute; left:50%; top:50%; transform-origin:center; user-select:none; -webkit-user-drag:none; background:var(--card); box-shadow:0 0 0 3px #c9a45c, 0 24px 48px -16px rgba(11,20,14,.75)}
 /* one caption line under the art: the date is the headline unless the file has a real title */
 .v-cap{margin:0 max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px)); padding:10px 12px 10px 20px; display:flex; align-items:center; justify-content:space-between; gap:12px 24px}
 .v-txt{min-width:0; display:grid; gap:2px}
-.v-title{margin:0; font-family:var(--hand); font-weight:400; font-size:38px; line-height:.95; overflow-wrap:anywhere}
-.v-meta{font-size:15px; color:var(--muted)}
+.v-title{margin:0; font-family:var(--hand); font-weight:400; font-size:28px; line-height:1.1; overflow-wrap:anywhere}
+.v-meta{font-size:13px; color:var(--muted)}
 .v-meta > span:not([hidden]) ~ span:not([hidden])::before{content:" · "}
 .v-pos b{color:var(--red)}
 .v-note{margin:2px 0 0; font-size:15px; max-width:60ch}
 .v-nav{display:flex; gap:6px; flex:none}
-.v-nav button{border:1.6px solid var(--line)}
-.v-nav .close{background:var(--graphite); color:#fff}
+.v-nav button{border:1px solid var(--line)}
+.v-nav .close{background:var(--graphite); color:var(--card)}
 .v-zoom{position:absolute; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom,0px) + 16px); display:flex; gap:2px; padding:3px}
 .v-arrow{position:absolute; top:50%; transform:translateY(-50%); width:46px; height:58px; display:grid; place-items:center; font-family:var(--hand); font-size:40px; padding:0}
 .v-arrow.l{left:max(12px,env(safe-area-inset-left,0px))} .v-arrow.r{right:12px}
 @media (max-width:899px){
   .v-cap{margin:0 12px calc(env(safe-area-inset-bottom,0px) + 12px); padding:10px 12px; flex-direction:column; align-items:stretch; max-height:40vh; overflow-y:auto}
   .v-nav{display:grid; grid-template-columns:1fr 1fr 1.4fr}
-  .v-title{font-size:30px} .v-zoom{bottom:12px}
+  .v-title{font-size:24px} .v-zoom{bottom:12px}
 }
 /* empty wall: a small pencil card in the middle, above the bar */
 .empty{left:50%; top:50%; transform:translate(-50%,-50%); padding:10px 18px; font-size:16px; max-width:calc(100% - 32px); text-align:center}

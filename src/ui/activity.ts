@@ -16,12 +16,14 @@ export function renderActivity(sketches: Sketch[], months: Month[], go: (r: Rout
     + (st.busiestMonth ? `<span>busiest <b>${fmtMonth(st.busiestMonth.k)}</b> (${st.busiestMonth.n})</span>` : '');
   if (!months.length) { $('heat').innerHTML = ''; $('heatMonths').innerHTML = ''; return; }
 
-  const first = toDay(`${months[0].k}-01`), lk = months[months.length - 1].k, last = toDay(`${lk}-${daysIn(lk)}`);
+  const lk = months[months.length - 1].k, last = toDay(`${lk}-${daysIn(lk)}`);
+  // always show at least the past year, so a young wall still fills the bar with a full grid
+  const first = Math.min(toDay(`${months[0].k}-01`), toDay(new Date().toISOString().slice(0, 10)) - 52 * 7 * DAY);
   const t0 = first - new Date(first).getUTCDay() * DAY, colOf = (t: number) => Math.floor((t - t0) / DAY / 7);
-  // cells stretch to fill the bar's free width (8–40px wide) at a fixed short height, so the bar stays one slim line
+  // cells stretch to fill the bar's free width (at least 8px) at a fixed short height, so the bar stays one slim line
   const strip = $('strip'), wrapped = innerWidth < 700;
   const free = strip.clientWidth - 28 - (wrapped ? 0 : $('stats').offsetWidth + 28);
-  const cols = colOf(last) + 1, c = Math.max(8, Math.min(40, Math.floor((free + GAP) / cols) - GAP));
+  const cols = colOf(last) + 1, c = Math.max(8, Math.floor((free + GAP) / cols) - GAP);
   $('heat').style.setProperty('--cw', `${c}px`);
   const counts = dayCounts(sketches);
   let html = '';
@@ -29,6 +31,7 @@ export function renderActivity(sketches: Sketch[], months: Month[], go: (r: Rout
     const t = t0 + (col * 7 + r) * DAY;
     if (t < first || t > last) { html += '<i class="out"></i>'; continue; }
     const iso = new Date(t).toISOString().slice(0, 10), n = counts.get(iso) ?? 0;
+    if (iso.slice(0, 7) < months[0].k) { html += '<i class="blank"></i>'; continue; } // before the wall begins: empty, not clickable
     const label = new Date(t).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
     html += `<i data-k="${iso.slice(0, 7)}" class="${n ? 'l' + Math.min(3, n) : ''}" title="${n || 'No'} sketch${n === 1 ? '' : 'es'} · ${label}"></i>`;
   }

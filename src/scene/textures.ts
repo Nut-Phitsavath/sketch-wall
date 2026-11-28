@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { rng } from '../layout';
 
-export const HAND = '"Nanum Pen Script", "Segoe Print", cursive';
-export const GRAPHITE = '38,38,42', RED = '184,50,42', BLUE = '47,79,154';
+// Museum green: painted sage wall, gilt line work, cream lettering
+export const SERIF = '"Libre Caslon Text", Georgia, serif', MONO = '"DM Mono", ui-monospace, monospace';
+export const CREAM = '238,233,220', MUTED = '207,211,198', GOLD = '216,181,106';
 
 let maxAniso = 1;
 export const setMaxAniso = (n: number) => { maxAniso = n; };
@@ -19,17 +20,17 @@ export function canvasTex(c: HTMLCanvasElement, srgb = true) {
   return t;
 }
 
-/** Grey toned drawing paper: tooth + faint fibres, with a matching bump map. */
+/** Sage-green painted wall: fine roller texture, with a matching bump map. */
 export function tonedPaper() {
   const [c, g] = canvas(512, 512), [b, h] = canvas(512, 512), r = rng(11);
-  g.fillStyle = '#c6c6c1'; g.fillRect(0, 0, 512, 512); h.fillStyle = '#808080'; h.fillRect(0, 0, 512, 512);
+  g.fillStyle = '#3e4d42'; g.fillRect(0, 0, 512, 512); h.fillStyle = '#808080'; h.fillRect(0, 0, 512, 512);
   for (let i = 0; i < 26000; i++) {
     const x = r() * 512, y = r() * 512, v = r(), s = 0.8 + r() * 1.6;
-    g.fillStyle = v > 0.5 ? `rgba(235,235,230,${r() * 0.12})` : `rgba(80,80,78,${r() * 0.08})`; g.fillRect(x, y, s, s);
+    g.fillStyle = v > 0.5 ? `rgba(120,140,124,${r() * 0.1})` : `rgba(20,30,24,${r() * 0.1})`; g.fillRect(x, y, s, s);
     h.fillStyle = v > 0.5 ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.35)'; h.fillRect(x, y, s, s);
   }
   for (let i = 0; i < 60; i++) {
-    g.strokeStyle = `rgba(90,90,88,${r() * 0.06})`; g.lineWidth = 0.6; g.beginPath();
+    g.strokeStyle = `rgba(20,30,24,${r() * 0.05})`; g.lineWidth = 0.6; g.beginPath();
     const x = r() * 512, y = r() * 512;
     g.moveTo(x, y); g.quadraticCurveTo(x + r() * 30 - 15, y + r() * 30 - 15, x + r() * 40 - 20, y + r() * 40 - 20); g.stroke();
   }
@@ -38,16 +39,10 @@ export function tonedPaper() {
   return { map, bump };
 }
 
-/** One repeatable, slightly wobbly pencil stroke (timeline and ticks). */
+/** One repeatable thin gilt rule (timeline and ticks). */
 export function pencilStroke() {
-  const [c, g] = canvas(1024, 48), r = rng(3);
-  for (let pass = 0; pass < 3; pass++) {
-    g.strokeStyle = `rgba(${GRAPHITE},${0.35 + r() * 0.3})`; g.lineWidth = 2.2 + r() * 2; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(0, 24 + (r() - 0.5) * 4);
-    for (let x = 0; x <= 1024; x += 32) g.lineTo(x, 24 + Math.sin(x / 170 + pass) * 2.5 + (r() - 0.5) * 2);
-    g.stroke();
-  }
-  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${GRAPHITE},${r() * 0.25})`; g.fillRect(r() * 1024, 20 + r() * 8, 1.5, 1); }
+  const [c, g] = canvas(1024, 48);
+  g.fillStyle = `rgba(${GOLD},.95)`; g.fillRect(0, 18, 1024, 12);
   const t = canvasTex(c); t.wrapS = THREE.RepeatWrapping;
   return t;
 }
@@ -58,34 +53,21 @@ export function softShadow() {
   return canvasTex(c);
 }
 
-/** Red-pencil loop drawn around a month name. */
+/** Thin gilt box drawn around a month name (the month highlight). */
 export function redLoop() {
-  const [c, g] = canvas(512, 220), r = rng(21);
-  g.strokeStyle = `rgba(${RED},.85)`; g.lineCap = 'round';
-  for (let pass = 0; pass < 2; pass++) {
-    g.lineWidth = 5 + r() * 2; g.beginPath();
-    const st = -0.4 + r() * 0.3;
-    for (let i = 0; i <= 72; i++) {
-      const t = st + (i / 64) * 6.28, rx = 232 - pass * 8 + (r() - 0.5) * 4, ry = 88 - pass * 5 + (r() - 0.5) * 3;
-      const x = 256 + Math.cos(t) * rx, y = 110 + Math.sin(t) * ry;
-      if (i) g.lineTo(x, y); else g.moveTo(x, y);
-    }
-    g.stroke();
-  }
+  const [c, g] = canvas(512, 220);
+  g.strokeStyle = `rgba(${GOLD},.95)`; g.lineWidth = 5; g.strokeRect(12, 36, 488, 148);
   return canvasTex(c);
 }
 
-/** Hand lettering: graphite with grain, optional white-charcoal highlight offset up-left. */
-export function handTex(text: string, px: number, { color = GRAPHITE, alpha = 0.9, chalk = false } = {}) {
-  const probe = canvas(1, 1)[1], font = `${px}px ${HAND}`; probe.font = font;
+/** Crisp wall lettering, like vinyl gallery text; `track` is letter spacing in em. */
+export function handTex(text: string, px: number, { color = CREAM, alpha = 0.95, font: face = SERIF, track = 0 } = {}) {
+  const probe = canvas(1, 1)[1], font = `${px}px ${face}`, ls = `${track * px}px` as const;
+  probe.font = font; probe.letterSpacing = ls;
   const pad = px * 0.25, w = Math.ceil(probe.measureText(text).width + pad * 2);
-  const [c, g] = canvas(w, Math.ceil(px * 1.2));
-  g.font = font; g.textBaseline = 'middle';
-  if (chalk) { g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText(text, pad - px * 0.03, c.height / 2 - px * 0.03); }
+  const [c, g] = canvas(w, Math.ceil(px * 1.3));
+  g.font = font; g.letterSpacing = ls; g.textBaseline = 'middle';
   g.fillStyle = `rgba(${color},${alpha})`; g.fillText(text, pad, c.height / 2);
-  g.globalCompositeOperation = 'destination-out';
-  const r = rng(text.length * 7 + px);
-  for (let i = 0; i < (w * c.height) / 40; i++) { g.fillStyle = `rgba(0,0,0,${r() * 0.35})`; g.fillRect(r() * w, r() * c.height, 1.5, 1.5); }
   return { tex: canvasTex(c), aspect: c.width / c.height };
 }
 

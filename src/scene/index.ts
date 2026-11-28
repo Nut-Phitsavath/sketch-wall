@@ -5,7 +5,7 @@ import { fit, needBottom, type View, type Viewport } from '../fit';
 import { LINE_Y, layoutWall } from '../layout';
 import type { Route } from '../router';
 import { showcase } from '../showcase';
-import { makePiece, updateDetail, updateTextures, type Piece } from './pieces';
+import { FRAMED, makePiece, updateDetail, updateTextures, type Piece } from './pieces';
 import { setMaxAniso } from './textures';
 import { buildWall } from './wall';
 
@@ -38,10 +38,10 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   setMaxAniso(renderer.capabilities.getMaxAnisotropy());
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc3c3be);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x3e4d42);
   const camera = new THREE.PerspectiveCamera(FOV, innerWidth / innerHeight, 0.05, 200);
   // kept low so white paper never bleaches the pencil (intensities ×π match the prototype's legacy lighting)
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d6d0, 0.72 * Math.PI));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c2b4, 0.72 * Math.PI));
   const sun = new THREE.DirectionalLight(0xffffff, 0.22 * Math.PI); scene.add(sun, sun.target);
 
   const months = buildMonths(manifest.sketches), nums = numberOf(manifest.sketches);
@@ -53,7 +53,7 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
   const meshes = pieces.map(it => it.m);
 
   const brackets = new THREE.Group(); scene.add(brackets);
-  const bracketMat = new THREE.MeshBasicMaterial({ color: 0xb8322a, transparent: true, opacity: 0.9, depthWrite: false });
+  const bracketMat = new THREE.MeshBasicMaterial({ color: 0xd8b56a, transparent: true, opacity: 0.9, depthWrite: false });
   let bracketKey = '';
   function setBrackets(key: string, x = 0, y = 0, z = 0, w = 0, h = 0) {
     brackets.visible = !!key;
@@ -64,8 +64,8 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
     brackets.children.forEach(c => (c as THREE.Mesh).geometry.dispose()); brackets.clear();
     const L = Math.min(0.3, Math.min(w, h) * 0.22), t = 0.024, hw = w / 2, hh = h / 2;
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-      const a = new THREE.Mesh(new THREE.PlaneGeometry(L, t), bracketMat); a.position.set(sx * (hw - L / 2), sy * hh, 0); a.rotation.z = (sx * sy) * 0.02;
-      const b = new THREE.Mesh(new THREE.PlaneGeometry(t, L), bracketMat); b.position.set(sx * hw, sy * (hh - L / 2), 0); b.rotation.z = -(sx * sy) * 0.02;
+      const a = new THREE.Mesh(new THREE.PlaneGeometry(L, t), bracketMat); a.position.set(sx * (hw - L / 2), sy * hh, 0);
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(t, L), bracketMat); b.position.set(sx * hw, sy * (hh - L / 2), 0);
       brackets.add(a, b);
     }
   }
@@ -214,7 +214,7 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
     }
     if (S.route.level === 2 && S.hover?.show) {
       const it = S.hover, sc = it.g.scale.x;
-      setBrackets('p' + it.s.id, it.g.position.x, it.g.position.y, it.g.position.z + 0.02, it.p.w * sc + 0.14, it.p.h * sc + 0.14);
+      setBrackets('p' + it.s.id, it.g.position.x, it.g.position.y, it.g.position.z + 0.02, (it.p.w + FRAMED) * sc + 0.14, (it.p.h + FRAMED) * sc + 0.14);
     } else if (S.route.level === 1 && S.hoverMonth) {
       const m = blocks.find(m => m.k === S.hoverMonth)!;
       setBrackets('m' + m.k, (m.start + m.end) / 2, (LINE_Y + 0.62 + m.low - 0.05) / 2, 0.2, m.end - m.start + 0.1, LINE_Y + 0.62 - m.low + 0.1);
