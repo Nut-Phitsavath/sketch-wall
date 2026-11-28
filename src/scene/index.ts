@@ -5,7 +5,7 @@ import { fit, needBottom, type View, type Viewport } from '../fit';
 import { LINE_Y, layoutWall } from '../layout';
 import type { Route } from '../router';
 import { showcase } from '../showcase';
-import { FRAMED, makePiece, updateDetail, updateTextures, type Piece } from './pieces';
+import { FRAMED, fitCaption, makePiece, updateDetail, updateTextures, type Piece } from './pieces';
 import { setMaxAniso } from './textures';
 import { buildWall } from './wall';
 
@@ -99,7 +99,7 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
     const L = pieces.filter(it => it.p.mk === k);
     const hh = (D2 - SZ) * Math.tan(THREE.MathUtils.degToRad(FOV / 2)), hw = hh * camera.aspect;
     const wx = (px: number) => cam2.x + ((px / innerWidth) * 2 - 1) * hw, wy = (py: number) => cam2.y - ((py / innerHeight) * 2 - 1) * hh;
-    const out = showcase(L.map(it => it.p), { x0: wx(S.band.l), x1: wx(S.band.r), y0: wy(S.band.t), y1: wy(S.band.b) });
+    const out = showcase(L.map(it => ({ w: it.p.w + FRAMED, h: it.p.h + FRAMED })), { x0: wx(S.band.l), x1: wx(S.band.r), y0: wy(S.band.t), y1: wy(S.band.b) });
     out?.forEach((c, i) => { L[i].show = c; });
   }
 
@@ -208,7 +208,9 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
       if (it.show) it.last = it.show;
       const peek = S.route.level === 1 ? it.lift : 0; // on the timeline, the pointed-at sketch grows in place
       it.g.position.set(w.x + (s.x - w.x) * e, w.y + (s.y - w.y) * e, 0.03 + (SZ - 0.03) * e + (rm ? 0 : Math.sin(e * Math.PI) * 0.6) + it.lift * 0.08 + peek * 0.3);
-      it.g.scale.setScalar((1 + (s.s - 1) * e) * (1 + (PEEK - 1) * peek));
+      const grow = 1 + (s.s - 1) * e;
+      it.g.scale.setScalar(grow * (1 + (PEEK - 1) * peek));
+      fitCaption(it, grow);
       it.g.rotation.z = w.rot * (1 - e);
       const b = 1 - 0.55 * it.dim; it.mat.color.setRGB(b, b, b * 0.99);
     }

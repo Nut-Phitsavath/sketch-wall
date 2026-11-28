@@ -21,7 +21,7 @@ export function renderActivity(sketches: Sketch[], months: Month[], go: (r: Rout
   const first = Math.min(toDay(`${months[0].k}-01`), toDay(new Date().toISOString().slice(0, 10)) - 52 * 7 * DAY);
   const t0 = first - new Date(first).getUTCDay() * DAY, colOf = (t: number) => Math.floor((t - t0) / DAY / 7);
   // cells stretch to fill the bar's free width (at least 8px) at a fixed short height, so the bar stays one slim line
-  const strip = $('strip'), wrapped = innerWidth < 700;
+  const strip = $('strip'), wrapped = innerWidth < 900; // matches the stacked-bar breakpoint in style.css
   const free = strip.clientWidth - 28 - (wrapped ? 0 : $('stats').offsetWidth + 28);
   const cols = colOf(last) + 1, c = Math.max(8, Math.floor((free + GAP) / cols) - GAP);
   $('heat').style.setProperty('--cw', `${c}px`);

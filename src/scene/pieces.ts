@@ -5,7 +5,7 @@ import type { Placed } from '../layout';
 import { MONO, MUTED, handTex, softShadow } from './textures';
 
 export interface Piece {
-  s: Sketch; p: Placed; g: THREE.Group; m: THREE.Mesh; mat: THREE.MeshStandardMaterial;
+  s: Sketch; p: Placed; g: THREE.Group; m: THREE.Mesh; cap: THREE.Mesh; mat: THREE.MeshStandardMaterial;
   sh: number; dim: number; lift: number;
   show: { x: number; y: number; s: number } | null; last: { x: number; y: number; s: number } | null;
   tex: THREE.Texture | null; loading: boolean;
@@ -35,9 +35,18 @@ export function makePiece(s: Sketch, p: Placed, n: number): Piece {
   g.add(sh, frame, mount, m);
   const { tex, aspect } = handTex(caption(n, s.date), 80, { color: MUTED, font: MONO, track: 0.04 }), ch = 0.08;
   const cap = new THREE.Mesh(new THREE.PlaneGeometry(ch * aspect, ch), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-  cap.position.set(-p.w / 2 - b + (ch * aspect) / 2 - 0.015, -p.h / 2 - b - 0.05, 0.006);
+  cap.userData.w = ch * aspect;
   g.add(cap);
-  return { s, p, g, m, mat, sh: 0, dim: 0, lift: 0, show: null, last: null, tex: null, loading: false, hi: null, hiLoading: false };
+  const it: Piece = { s, p, g, m, cap, mat, sh: 0, dim: 0, lift: 0, show: null, last: null, tex: null, loading: false, hi: null, hiLoading: false };
+  fitCaption(it, 1);
+  return it;
+}
+
+/** Keep the date caption at its wall size while the month view enlarges the framed sketch by `grow`. */
+export function fitCaption(it: Piece, grow: number) {
+  const k = 1 / grow, b = MAT + FRAME;
+  it.cap.scale.setScalar(k);
+  it.cap.position.set(-it.p.w / 2 - b + (it.cap.userData.w * k) / 2 - 0.015 * k, -it.p.h / 2 - b - 0.05 * k, 0.006);
 }
 
 /** Load wall textures near the camera, drop them far away, so long walls stay light. */
