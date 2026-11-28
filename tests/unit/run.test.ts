@@ -77,7 +77,9 @@ describe('runSync', () => {
     const d = fakeDrive([f('A', '2026-03-02 broken.jpg'), f('B', '2026-03-05 fine.png')]);
     d.client.download = async id => (id === 'A' ? Buffer.from('not an image') : png());
     const r = await runSync({ client: d.client, folderId: 'x', publicDir: dir });
-    expect(r.skipped).toEqual([{ name: '2026-03-02 broken.jpg', reason: 'could not read image' }]);
+    expect(r.skipped).toHaveLength(1);
+    expect(r.skipped[0].name).toBe('2026-03-02 broken.jpg');
+    expect(r.skipped[0].reason).toMatch(/^could not read image \(.+\)$/); // the log says why
     expect(r.manifest.sketches.map(s => s.title)).toEqual(['fine']);
   });
 

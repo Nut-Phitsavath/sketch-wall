@@ -4,10 +4,8 @@ import type { DriveClient } from './run';
 
 /** Drive access as the service account whose JSON key is passed in (folder shared with it as Viewer). */
 export function driveClient(keyJson: string): DriveClient {
-  const auth = new google.auth.GoogleAuth({
-    credentials: JSON.parse(keyJson),
-    scopes: ['https://www.googleapis.com/auth/drive.readonly'],
-  });
+  const key = JSON.parse(keyJson) as { client_email: string; private_key: string };
+  const auth = new google.auth.JWT({ email: key.client_email, key: key.private_key, scopes: ['https://www.googleapis.com/auth/drive.readonly'] });
   const drive = google.drive({ version: 'v3', auth });
   return {
     async list(folderId) {

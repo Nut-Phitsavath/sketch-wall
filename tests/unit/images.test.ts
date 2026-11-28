@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { makeImages } from '../../sync/images';
+import { isHeic, makeImages } from '../../sync/images';
 
 const jpeg = (w: number, h: number, orientation?: number) => {
   const img = sharp({ create: { width: w, height: h, channels: 3, background: '#fff' } }).jpeg();
@@ -27,5 +27,17 @@ describe('makeImages', () => {
     const dir = mkdtempSync(join(tmpdir(), 'sw-'));
     await makeImages(await jpeg(300, 100), dir, 's');
     expect(await dims(join(dir, 'w/s.webp'))).toEqual([300, 100, 'webp']);
+  });
+});
+
+describe('isHeic', () => {
+  const box = (brand: string) => Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftyp' + brand), Buffer.alloc(12)]);
+  it('recognises iPhone photos by their contents, whatever the file is called', () => {
+    for (const b of ['heic', 'heix', 'mif1', 'msf1', 'hevc']) expect(isHeic(box(b))).toBe(true);
+  });
+  it('leaves JPG, PNG and AVIF alone', async () => {
+    expect(isHeic(await jpeg(10, 10))).toBe(false);
+    expect(isHeic(await sharp({ create: { width: 4, height: 4, channels: 3, background: '#fff' } }).png().toBuffer())).toBe(false);
+    expect(isHeic(box('avif'))).toBe(false);
   });
 });

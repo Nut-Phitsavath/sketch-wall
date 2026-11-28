@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Sketch } from '../shared/manifest';
 import type { DriveFile } from './plan';
 
-export const ACCEPTED = /\.(jpe?g|png|webp)$/i;
+export const ACCEPTED = /\.(jpe?g|png|webp|hei[cf])$/i;
 
 const NAME = /^(\d{4})-(\d{2})-(\d{2})(?:\s+(.*))?$/;
 

@@ -12,7 +12,6 @@ export function planSync(prev: Manifest | null, files: DriveFile[], hasImages: (
   const keep: Sketch[] = [], process: DriveFile[] = [], skipped: Skipped[] = [];
   const seen = new Set<string>();
   for (const f of files) {
-    if (/\.hei[cf]$/i.test(f.name)) { skipped.push({ name: f.name, reason: 'HEIC not supported' }); continue; }
     if (!ACCEPTED.test(f.name)) { skipped.push({ name: f.name, reason: 'not an image' }); continue; }
     const parsed = sketchDate(f);
     seen.add(f.id);

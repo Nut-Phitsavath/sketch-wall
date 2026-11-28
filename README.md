@@ -6,7 +6,7 @@ How it works: a GitHub Action runs every 15 minutes, reads the Drive folder, mak
 
 ## Adding art
 
-1. Put the image in the **Sketch Wall** folder in Google Drive. JPG, PNG or WebP. (iPhone HEIC photos are skipped: export them as JPG first.)
+1. Put the image in the **Sketch Wall** folder in Google Drive. JPG, PNG, WebP or iPhone HEIC photos, straight from the phone.
 2. Naming is optional. Any name works: the date comes from when the photo was taken (or, failing that, the day you uploaded it). To set the date or a title yourself, start the name with the date drawn:
    `2026-03-02 two-minute gestures.jpg`
    Camera names like `IMG_5242.jpg` show as "untitled"; any other name shows as the title.

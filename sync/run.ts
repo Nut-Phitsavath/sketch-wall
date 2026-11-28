@@ -25,9 +25,9 @@ export async function runSync(opts: { client: DriveClient; folderId: string; pub
     const buf = await client.download(f.id); // a Drive outage still fails the whole run
     let size: { w: number; h: number };
     try { size = await makeImages(buf, imgDir, id); }
-    catch {
+    catch (err) {
       // one bad file must not block every later sync: skip it, keep its last good version if it had one
-      skipped.push({ name: f.name, reason: 'could not read image' });
+      skipped.push({ name: f.name, reason: `could not read image (${(err as Error).message})` });
       const old = prev?.sketches.find(s => s.driveId === f.id);
       if (old && has(old.id)) fresh.push(old);
       continue;

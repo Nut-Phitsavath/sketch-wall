@@ -87,7 +87,7 @@ Social media stays the place for reach; this site is the complete, ordered archi
 2. File name is optional (changed 2026-11-28 at the owner's request). If it starts with `YYYY-MM-DD` then that is the date drawn and the rest is the title (`2026-03-02 two-minute gestures.jpg`). Otherwise the date is the photo's "date taken" (Drive `imageMediaMetadata.time`), else the upload day; camera names (`IMG_…`, `PXL_…`, `DSC…`) show as "untitled", other names as the title.
 3. Optional note: whatever the owner types in the file's Drive **Description** box (e.g. "2B graphite, 20 min") shows as the note. Empty → no note row.
 4. Removing a file from the folder removes it from the site at the next sync. Renaming updates title/date.
-5. Accepted: JPG, PNG, WebP (HEIC if the conversion library handles it cheaply; otherwise skip with a logged warning).
+5. Accepted: JPG, PNG, WebP and HEIC (detected by content, so a HEIC renamed to .jpg still works; converted with heic-convert before resizing).
 6. (Superseded: files without a date in the name are no longer skipped; see point 2.) The sync runs every 15 minutes (public repo, free Actions minutes).
 
 ## 8. Architecture (decided)
