@@ -30,12 +30,35 @@ You need three free accounts: Google (you have one), GitHub and Cloudflare. None
 
 ### 2. Cloudflare Pages
 
-1. Sign up at <https://dash.cloudflare.com/>.
-2. **Workers & Pages → Create → Pages → Upload assets**. Project name: `sketch-wall` (your site will be `sketch-wall.pages.dev`, or a variant if taken). Upload any small file to create it; the Action replaces it.
-3. Your **Account ID** is on the right side of the Workers & Pages overview page. Copy it.
-4. Profile icon → **My Profile → API Tokens → Create Token → Create Custom Token**. Permission: **Account · Cloudflare Pages · Edit**. Create, then copy the token (shown once).
+You need three things from Cloudflare: an empty **Pages project**, your **Account ID**, and an **API token**. Don't connect it to GitHub: the GitHub job uploads the finished site (with your images) itself.
 
-If Cloudflare gave the project a different name than `sketch-wall`, add a repository **variable** (not secret) named `PAGES_PROJECT` with that name.
+**a. Create the Pages project**
+
+1. Sign up / log in at <https://dash.cloudflare.com/>.
+2. Left menu → **Workers & Pages** (under "Compute") → **Create application**.
+3. Ignore the five big options ("Upload your static files" makes a *Worker*, not a Pages project). Click the small link at the bottom: **"Continue to Pages"**.
+4. Choose **Upload assets** (not "Connect to Git").
+5. Project name: `sketch-wall` → **Create project**. Your address will be `sketch-wall.pages.dev` (or a variant if the name is taken).
+6. It asks for a first upload. Make a text file on your desktop called `hello.txt` with anything in it, drag it in, **Deploy**. This is only a placeholder; the GitHub job replaces it on its first run.
+
+*No dashboard?* Same result from a terminal in this folder:
+```powershell
+npx wrangler login                                                  # opens the browser to sign in
+npx wrangler pages project create sketch-wall --production-branch main
+```
+
+**b. Copy your Account ID**
+
+7. Go back to **Workers & Pages**. The **Account ID** is in the right-hand column (or in the address bar: `dash.cloudflare.com/<this long id>/...`). Copy it somewhere.
+
+**c. Make an API token**
+
+8. Top-right profile icon → **Profile** → **API Tokens** → **Create Token**.
+9. Scroll to "Custom token" → **Get started**.
+10. Name: `sketch-wall deploy`. Under **Permissions** pick: `Account` · `Cloudflare Pages` · `Edit`. Leave the rest.
+11. **Continue to summary** → **Create Token** → copy it now (Cloudflare shows it once).
+
+If the project ended up with a name other than `sketch-wall`, add a GitHub repository **variable** (not secret) named `PAGES_PROJECT` with that name.
 
 ### 3. GitHub
 
@@ -46,8 +69,8 @@ If Cloudflare gave the project a different name than `sketch-wall`, add a reposi
    |---|---|
    | `GDRIVE_KEY` | the whole contents of the `.json` key file |
    | `DRIVE_FOLDER_ID` | the folder ID from step 1.7 |
-   | `CLOUDFLARE_API_TOKEN` | the token from step 2.4 |
-   | `CLOUDFLARE_ACCOUNT_ID` | the account ID from step 2.3 |
+   | `CLOUDFLARE_API_TOKEN` | the token from step 2c |
+   | `CLOUDFLARE_ACCOUNT_ID` | the account ID from step 2b |
 
 3. **Actions** tab → **sync and deploy → Run workflow**. When it goes green, open your `*.pages.dev` address.
 
