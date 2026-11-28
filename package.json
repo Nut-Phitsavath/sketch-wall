@@ -18,6 +18,7 @@
   },
   "private": true,
   "dependencies": {
+    "googleapis": "^190.0.0",
     "sharp": "^0.35.5"
   }
 }
