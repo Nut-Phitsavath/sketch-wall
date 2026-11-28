@@ -251,7 +251,8 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
     },
     detail(id) {
       const it = pieces.find(p => p.s.id === id);
-      return it ? { scale: it.g.scale.x, src: (it.mat.map?.image as HTMLImageElement | undefined)?.src ?? '' } : null;
+      // the full image is an ImageBitmap, which has no src
+      return it ? { scale: it.g.scale.x, src: it.hi && it.mat.map === it.hi ? it.s.full : (it.mat.map?.image as HTMLImageElement | undefined)?.src ?? '' } : null;
     },
     centreMonth() {
       const dist = (b: { start: number; end: number }) => Math.abs((b.start + b.end) / 2 - S.cx);

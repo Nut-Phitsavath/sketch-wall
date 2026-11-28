@@ -16,6 +16,8 @@ const tapeMat = new THREE.MeshStandardMaterial({ color: 0xe8dfc6, roughness: 0.9
 const tapeGeo = new THREE.PlaneGeometry(0.22, 0.075);
 let shadowTex: THREE.Texture | null = null;
 const loader = new THREE.TextureLoader();
+// the 2400px full image decodes off the main thread; TextureLoader decoded it mid-zoom and froze a frame
+const bitmapLoader = new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY' });
 
 /** Paper with a slight curl at the bottom; no constant motion. */
 function paperGeo(w: number, h: number, id: string) {
@@ -76,9 +78,10 @@ export function updateDetail(pieces: Piece[], target: Piece | null) {
     if (it === target) {
       if (it.hi || it.hiLoading) continue;
       it.hiLoading = true;
-      loader.load(it.s.full, t => {
+      bitmapLoader.load(it.s.full, bmp => {
         it.hiLoading = false;
-        if (detailTarget !== it) { t.dispose(); return; } // peek ended while loading
+        if (detailTarget !== it) { bmp.close(); return; } // peek ended while loading
+        const t = new THREE.Texture(bmp); t.needsUpdate = true;
         t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
         it.hi = t; it.mat.map = t; it.mat.needsUpdate = true;
       }, undefined, () => console.warn(`could not load ${it.s.full}`)); // stays "loading": no retry every tick
