@@ -44,11 +44,12 @@
     <button class="v-arrow r card" id="vNext" aria-label="Next sketch">›</button>
     <div class="v-zoom card"><button id="zOut" aria-label="Zoom out">−</button><button id="zFit">Fit</button><button id="zIn" aria-label="Zoom in">+</button></div>
   </div>
-  <div class="v-side card">
-    <div class="lbl" id="vCode"></div>
-    <h2 class="v-title" id="vTitle"></h2>
-    <dl class="v-dl"><dt>drawn</dt><dd id="vDate"></dd><dt id="vNoteT">note</dt><dd id="vNote"></dd></dl>
-    <div class="v-pos" id="vPos"></div>
+  <div class="v-cap card">
+    <div class="v-txt">
+      <h2 class="v-title" id="vTitle"></h2>
+      <div class="v-meta"><span id="vCode"></span><span id="vDate"></span><span class="v-pos" id="vPos"></span></div>
+      <p class="v-note" id="vNote"></p>
+    </div>
     <div class="v-nav"><button id="vPrev2">‹ Prev</button><button id="vNext2">Next ›</button><button class="close" id="vClose">Back to month</button></div>
   </div>
 </div>

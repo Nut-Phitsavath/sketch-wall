@@ -94,11 +94,15 @@ export function createViewer(go: (r: Route) => void, reduce: () => boolean) {
       const opening = v.hidden;
       cur = { s, list, month };
       v.hidden = false;
-      img.src = s.full; img.alt = s.title;
+      img.src = s.full;
       $('vCode').textContent = `no. ${String(n).padStart(3, '0')}`;
-      $('vTitle').textContent = s.title;
-      $('vDate').textContent = fmtDate(s.date);
-      $('vNote').textContent = s.note; $('vNote').hidden = $('vNoteT').hidden = !s.note;
+      // phones name photos IMG_1234 (sync turns those into 'untitled'), so the day it was drawn is the headline
+      const named = s.title !== 'untitled';
+      const day = `${new Date(`${s.date}T12:00`).toLocaleDateString('en-GB', { weekday: 'long' })} ${fmtDate(s.date)}`;
+      $('vTitle').textContent = named ? s.title : day;
+      img.alt = named ? s.title : `Sketch from ${day}`;
+      $('vDate').textContent = day; $('vDate').hidden = !named;
+      $('vNote').textContent = s.note; $('vNote').hidden = !s.note;
       const i = list.indexOf(s);
       $('vPos').innerHTML = `<b>${i + 1}</b> of <b>${list.length}</b> in ${esc(fmtMonthLong(month))}`;
       z = { s: 1, x: 0, y: 0 }; fitImg();
