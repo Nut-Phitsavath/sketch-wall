@@ -10,7 +10,8 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /** Frame the wall from the year lettering down to botY, inside the band the HUD leaves free. */
 export function fit(botY: number, vp: Viewport, total: number): View {
-  const topY = LINE_Y + 1.9, hud = Math.min(0.4, vp.hudFrac), top = Math.min(0.3, vp.topFrac);
+  // top of the small year label (was +1.9 for the big heading)
+  const topY = LINE_Y + 0.9, hud = Math.min(0.4, vp.hudFrac), top = Math.min(0.3, vp.topFrac);
   // a tall phone still shows ~5.4 units across (two or three months), not one sketch
   const span = Math.max((topY - botY) / (1 - hud - top), (2 * 2.7) / vp.aspect);
   const dist = span / 2 / vp.tanHalfFov;

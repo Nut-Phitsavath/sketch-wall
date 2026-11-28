@@ -4,10 +4,10 @@ import { layoutWall } from '../../src/layout';
 import { many, sk } from './helpers';
 
 describe('layoutWall', () => {
-  it('stacks at most 5 per column', () => {
+  it('stacks at most 3 per column', () => {
     const { placed } = layoutWall(buildMonths(many('2026-03-02', 12)));
     const cols = new Set(placed.map(p => Math.round(p.x * 2)));
-    expect(cols.size).toBe(3);
+    expect(cols.size).toBe(4);
   });
   it('gives an empty month a short 0.75 stretch', () => {
     const { blocks } = layoutWall(buildMonths([sk('2026-01-02'), sk('2026-03-02')]));

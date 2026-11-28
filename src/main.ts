@@ -107,7 +107,7 @@ async function boot() {
   setStripVar();
   route();
 
-  if (__TEST_HOOK__) (window as unknown as { __wall: unknown }).__wall = { screenOf: scene.screenOf };
+  if (__TEST_HOOK__) (window as unknown as { __wall: unknown }).__wall = { screenOf: scene.screenOf, detail: scene.detail };
 }
 
 boot();

@@ -1,7 +1,8 @@
 import type { Month } from './data';
 
 // wall geometry in world units (from the approved prototype)
-export const LINE_Y = 2.05, TOP = 1.6, PER_COL = 5, ROW_GAP = 0.2, TAG_H = 0.1;
+// PER_COL 3 (was 5): shorter stacks let the camera come closer, so the art reads bigger (owner, 2026-11-28)
+export const LINE_Y = 2.05, TOP = 1.6, PER_COL = 3, ROW_GAP = 0.2, TAG_H = 0.1;
 
 export interface Jitter { h: number; rot: number; x: number; y: number; curl: number; tape: number }
 export interface Placed { id: string; mk: string; x: number; y: number; w: number; h: number; rot: number }

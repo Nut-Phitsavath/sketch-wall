@@ -5,6 +5,7 @@ import { DAY, dayCounts, stats, toDay } from '../stats';
 import { fmtMonth } from './format';
 
 const $ = (id: string) => document.getElementById(id)!;
+const GAP = 2; // px between cells, matches .heat gap
 const daysIn = (k: string) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0)).getUTCDate();
 
 /** GitHub-style day grid + the four stats, in the always-visible bottom bar. Re-rendered on resize. */
@@ -17,8 +18,11 @@ export function renderActivity(sketches: Sketch[], months: Month[], go: (r: Rout
 
   const first = toDay(`${months[0].k}-01`), lk = months[months.length - 1].k, last = toDay(`${lk}-${daysIn(lk)}`);
   const t0 = first - new Date(first).getUTCDay() * DAY, colOf = (t: number) => Math.floor((t - t0) / DAY / 7);
-  const cols = colOf(last) + 1, c = Math.max(8, Math.min(13, Math.floor((Math.min(820, innerWidth - 32) - 34) / cols) - 2));
-  $('heat').style.setProperty('--c', `${c}px`);
+  // cells stretch to fill the bar's free width (8–40px wide) at a fixed short height, so the bar stays one slim line
+  const strip = $('strip'), wrapped = innerWidth < 700;
+  const free = strip.clientWidth - 28 - (wrapped ? 0 : $('stats').offsetWidth + 28);
+  const cols = colOf(last) + 1, c = Math.max(8, Math.min(40, Math.floor((free + GAP) / cols) - GAP));
+  $('heat').style.setProperty('--cw', `${c}px`);
   const counts = dayCounts(sketches);
   let html = '';
   for (let col = 0; col < cols; col++) for (let r = 0; r < 7; r++) {
@@ -32,7 +36,7 @@ export function renderActivity(sketches: Sketch[], months: Month[], go: (r: Rout
   $('heatWrap').scrollLeft = $('heatWrap').scrollWidth; // start on the newest week
   $('heatMonths').innerHTML = months.map((m, i) => {
     const yr = m.k.endsWith('-01') || i === 0, has = m.sketches.length > 0;
-    return `<button data-k="${m.k}" class="${yr ? 'y' : ''}" style="left:${Math.max(0, colOf(toDay(`${m.k}-01`))) * (c + 2)}px"`
+    return `<button data-k="${m.k}" class="${yr ? 'y' : ''}" style="left:${Math.max(0, colOf(toDay(`${m.k}-01`))) * (c + GAP)}px"`
       + `${has ? '' : ' disabled'} aria-label="${fmtMonth(m.k)}">${yr ? m.k.slice(0, 4) : MON[+m.k.slice(5, 7) - 1]}</button>`;
   }).join('');
   const open = (k?: string) => { if (k && months.some(m => m.k === k && m.sketches.length)) go({ level: 2, month: k }); };

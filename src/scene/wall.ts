@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MON } from '../data';
 import { LINE_Y, rng, type MonthBlock } from '../layout';
-import { RED, handText, hatch, pencilStroke, redLoop, tonedPaper } from './textures';
+import { BLUE, RED, handText, pencilStroke, redLoop, tonedPaper } from './textures';
 
 const basic = (map: THREE.Texture, opacity = 1) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false });
 
@@ -42,10 +42,9 @@ export function buildWall(blocks: MonthBlock[], end: number, total: number) {
   return { group, rings };
 }
 
+/** A small year label just above its first month's name; kept small so the art, not the lettering, fills the screen. */
 function yearMark(year: string, x: number) {
-  const t = handText(year, 1.15, { chalk: true });
-  t.position.set(x + t.userData.w / 2 - 0.05, LINE_Y + 1.12, 0.012);
-  const h = new THREE.Mesh(new THREE.PlaneGeometry(t.userData.w * 0.85, 0.12), basic(hatch(year.length + +year)));
-  h.position.set(x + t.userData.w / 2 - 0.05, LINE_Y + 0.58, 0.011);
-  return [t, h];
+  const t = handText(year, 0.38, { color: BLUE, alpha: 0.95 });
+  t.position.set(x + t.userData.w / 2, LINE_Y + 0.64, 0.012);
+  return [t];
 }

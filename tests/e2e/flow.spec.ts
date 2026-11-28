@@ -148,3 +148,28 @@ test('only the art and the timeline: no title card, About or motion button', asy
   for (const sel of ['#bAbout', '#bMotion', '.brand']) await expect(page.locator(sel)).toHaveCount(0);
   await expect(page.locator('#emptyNote')).toBeHidden();
 });
+
+const detail = (page: Page, id: string) =>
+  page.evaluate(id => (window as unknown as { __wall: { detail(id: string): { scale: number; src: string } | null } }).__wall.detail(id), id);
+
+test('pointing at a sketch on the wall enlarges it with the full image, click opens it', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, 'mouse only');
+  await ready(page);
+  const id = manifest.sketches[0].id, p = (await screenOf(page, { id }))!;
+  await page.mouse.move(p.x, p.y);
+  await expect.poll(async () => (await detail(page, id))!.scale).toBeGreaterThan(2);
+  await expect.poll(async () => (await detail(page, id))!.src).toContain(`img/f/${id}.webp`);
+  await page.mouse.click(p.x, p.y);
+  await expect(page).toHaveURL(new RegExp(`-${id}$`));
+});
+
+test('on a phone, the first tap peeks and the second opens', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'touch only');
+  await ready(page);
+  const id = manifest.sketches[0].id, p = (await screenOf(page, { id }))!;
+  await page.touchscreen.tap(p.x, p.y);
+  await expect.poll(async () => (await detail(page, id))!.scale).toBeGreaterThan(2);
+  await expect(page).not.toHaveURL(/#/);
+  await page.touchscreen.tap(p.x, p.y);
+  await expect(page).toHaveURL(new RegExp(`-${id}$`));
+});

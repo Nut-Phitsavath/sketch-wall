@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { rng } from '../layout';
 
 export const HAND = '"Nanum Pen Script", "Segoe Print", cursive';
-export const GRAPHITE = '38,38,42', RED = '184,50,42';
+export const GRAPHITE = '38,38,42', RED = '184,50,42', BLUE = '47,79,154';
 
 let maxAniso = 1;
 export const setMaxAniso = (n: number) => { maxAniso = n; };
@@ -72,14 +72,6 @@ export function redLoop() {
     }
     g.stroke();
   }
-  return canvasTex(c);
-}
-
-/** Hatched underline for a year heading. */
-export function hatch(seed: number) {
-  const [c, g] = canvas(512, 64), r = rng(seed);
-  g.strokeStyle = `rgba(${GRAPHITE},.5)`; g.lineWidth = 2.2; g.lineCap = 'round';
-  for (let i = 0; i < 34; i++) { const x0 = 10 + i * 14 + (r() - 0.5) * 3; g.beginPath(); g.moveTo(x0, 54); g.lineTo(x0 + 18, 10 + r() * 6); g.stroke(); }
   return canvasTex(c);
 }
 

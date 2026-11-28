@@ -46,7 +46,7 @@ Social media stays the place for reach; this site is the complete, ordered archi
 - **Wall:** a large sheet of grey toned drawing paper (≈ `#c3c3be`) with visible paper tooth and faint fibres. White sketches stand out against it.
 - **Palette:** graphite `#26262a`, white / white charcoal, one blue pencil `#2f4f9a`, one red pencil `#b8322a`, masking tape `#e8dfc6`, paper cards `#fbfbf8`. Nothing else. Single committed light look (no dark mode).
 - **Type:** Nanum Pen Script for hand-lettered headings, years, month names and captions; Kalam for interface text. Lowercase hand-lettering (`march`, `mar`, `sketch wall`).
-- **Timeline:** one long hand-drawn, slightly wobbly graphite line; a hand-drawn tick at the start of each month; month name hand-lettered above it (months with no sketches drawn lighter); the year hand-lettered large above the first month of each year, with a white-charcoal highlight and a hatched underline; a red-pencil "→ now" at the far right. No doodles (removed on request).
+- **Timeline:** one long hand-drawn, slightly wobbly graphite line; a hand-drawn tick at the start of each month; month name hand-lettered above it (months with no sketches drawn lighter); the year hand-lettered small in blue pencil just above the first month of each year (kept small so the art fills the screen; changed 2026-11-28 at the owner's request); a red-pencil "→ now" at the far right. No doodles (removed on request).
 - **Sketches:** taped up with two strips of masking tape, a soft shadow, very slight paper curl, a small pencil caption under each: `004 · mar 02` (running number in date order · month day).
 - **Selection marks:** hovering or opening a month draws a red-pencil loop around its name; the hovered month block or sketch gets red pencil corner marks.
 - **Panels:** white paper cards with a slightly uneven pencil border (asymmetric border-radius) and a small offset shadow.
@@ -56,10 +56,10 @@ Social media stays the place for reach; this site is the complete, ordered archi
 
 ### Level 1: Timeline (`/` with no hash)
 - A 3D wall viewed straight on. Scroll wheel, horizontal drag/swipe and ← → move along it. Year buttons (top right) jump to the start of a year.
-- Each month is a block of columns under its tick. A column stacks up to 5 sketches; more sketches start a new column. Months with no sketches still take a short stretch of wall, so gaps in drawing are visible.
+- Each month is a block of columns under its tick. A column stacks up to 3 sketches (was 5; shorter stacks let the camera come closer so the art reads bigger); more sketches start a new column. Months with no sketches still take a short stretch of wall, so gaps in drawing are visible.
 - **Auto-fit zoom:** the camera picks the closest zoom at which every month on screen fits top to bottom (quiet stretches show sketches big; it pulls back only where a month stacks high). It must not oscillate. Prototype function: `needBottom()` / `fit()`.
 - Phones show at least ~2–3 months across, start at the first month, and centre the wall between the year buttons and the activity bar.
-- Hover a month (its sketches or its name) → red loop + corner marks. Click → Level 2.
+- Hover a month name → red loop + corner marks; click → Level 2. Hover a sketch → it grows ~2.5× in place, switching to the full-size image so pencil strokes stay crisp; click → that sketch (Level 3). On touch, the first tap peeks and the second opens.
 - No title card, no About, no motion button. Activity is an always-visible bottom bar (see `2026-11-28-trim-chrome-design.md`).
 
 ### Level 2: Month (`#YYYY-MM`)

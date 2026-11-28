@@ -5,7 +5,7 @@ import { fit, needBottom, type View, type Viewport } from '../fit';
 import { LINE_Y, layoutWall } from '../layout';
 import type { Route } from '../router';
 import { showcase } from '../showcase';
-import { makePiece, updateTextures, type Piece } from './pieces';
+import { makePiece, updateDetail, updateTextures, type Piece } from './pieces';
 import { setMaxAniso } from './textures';
 import { buildWall } from './wall';
 
@@ -18,6 +18,8 @@ export interface Scene {
   jumpToYear(y: string): void;
   /** The month with sketches closest to the middle of the screen (Enter opens it). */
   centreMonth(): string | null;
+  /** Test hook: a sketch's current scale and the image its paper shows. */
+  detail(id: string): { scale: number; src: string } | null;
   /** Where a month name or sketch currently is on screen (test hook and focus helpers). */
   screenOf(t: { month?: string; id?: string }): { x: number; y: number } | null;
 }
@@ -28,7 +30,7 @@ export interface SceneOpts {
   hud(): { top: number; bottom: number };
 }
 
-const D2 = 6.2, SZ = 0.9, FOV = 36;
+const D2 = 6.2, SZ = 0.9, FOV = 36, PEEK = 2.5;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -108,7 +110,7 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
     const hit = ray.intersectObjects(meshes)[0];
     const it = hit && pieces.find(p => p.m === hit.object);
     if (S.route.level === 1) {
-      if (it) return { month: it.p.mk };
+      if (it) return { month: it.p.mk, piece: it };
       if (ray.ray.intersectPlane(plane, wp) && wp.y > LINE_Y - 0.3 && wp.y < LINE_Y + 0.6) {
         const m = blocks.find(m => wp.x >= m.start - 0.05 && wp.x < m.end && m.n);
         if (m) return { month: m.k };
@@ -124,7 +126,8 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
     if (e.pointerType === 'mouse') { S.par.x = (e.clientX / innerWidth) * 2 - 1; S.par.y = (e.clientY / innerHeight) * 2 - 1; }
     if (!down) {
       setRay(e.clientX, e.clientY); const p = pick();
-      S.hoverMonth = p?.month ?? null; S.hover = p?.piece ?? null;
+      // on the timeline, pointing at a sketch peeks it; the month marks only show when pointing at the month itself
+      S.hover = p?.piece ?? null; S.hoverMonth = S.hover && S.route.level === 1 ? null : p?.month ?? null;
       canvas.style.cursor = p ? 'pointer' : S.route.level === 1 ? 'grab' : 'default';
       return;
     }
@@ -145,12 +148,17 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
     }
     if (d.moved >= 6) return;
     setRay(e.clientX, e.clientY); const p = pick();
-    if (p?.month) opts.go({ level: 2, month: p.month });
-    else if (p?.piece) opts.go({ level: 3, month: p.piece.p.mk, id: p.piece.s.id });
+    if (p?.piece) {
+      // touch has no hover: the first tap on a wall sketch peeks it, the second opens it
+      if (S.route.level === 1 && e.pointerType !== 'mouse' && S.hover !== p.piece) { S.hover = p.piece; return; }
+      opts.go({ level: 3, month: p.piece.p.mk, id: p.piece.s.id });
+    } else if (p?.month) opts.go({ level: 2, month: p.month });
     else if (S.route.level === 2) opts.go({ level: 1 });
+    else S.hover = null;
   });
   canvas.addEventListener('pointercancel', () => { down = null; });
-  canvas.addEventListener('pointerleave', () => { if (!down) { S.hover = null; S.hoverMonth = null; } });
+  // touch fires pointerleave right after every tap, which would cancel a tap-peek; only a mouse leaving clears it
+  canvas.addEventListener('pointerleave', e => { if (!down && e.pointerType === 'mouse') { S.hover = null; S.hoverMonth = null; } });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     if (S.route.level !== 1) return;
@@ -198,8 +206,9 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
       it.lift += ((S.hover === it ? 1 : 0) - it.lift) * kI;
       const e = ease(clamp(it.sh, 0, 1)), w = it.p, s = it.show ?? it.last ?? { x: w.x, y: w.y, s: 1 };
       if (it.show) it.last = it.show;
-      it.g.position.set(w.x + (s.x - w.x) * e, w.y + (s.y - w.y) * e, 0.03 + (SZ - 0.03) * e + (rm ? 0 : Math.sin(e * Math.PI) * 0.6) + it.lift * 0.08);
-      it.g.scale.setScalar(1 + (s.s - 1) * e);
+      const peek = S.route.level === 1 ? it.lift : 0; // on the timeline, the pointed-at sketch grows in place
+      it.g.position.set(w.x + (s.x - w.x) * e, w.y + (s.y - w.y) * e, 0.03 + (SZ - 0.03) * e + (rm ? 0 : Math.sin(e * Math.PI) * 0.6) + it.lift * 0.08 + peek * 0.3);
+      it.g.scale.setScalar((1 + (s.s - 1) * e) * (1 + (PEEK - 1) * peek));
       it.g.rotation.z = w.rot * (1 - e);
       const b = 1 - 0.55 * it.dim; it.mat.color.setRGB(b, b, b * 0.99);
     }
@@ -214,6 +223,7 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
     if ((texClock -= dt) <= 0) {
       texClock = 0.25;
       updateTextures(pieces, lvl2 ? cam2.x : S.cx, view.halfW, new Set(pieces.filter(p => p.show)));
+      updateDetail(pieces, S.route.level === 1 ? S.hover : null);
     }
     renderer.render(scene, camera);
     first = false;
@@ -238,6 +248,10 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
     jumpToYear(y) {
       const b = blocks.find(m => m.k.startsWith(y));
       if (b) S.cxT = clamp(b.start + view.halfW - 2.4, view.min, view.max);
+    },
+    detail(id) {
+      const it = pieces.find(p => p.s.id === id);
+      return it ? { scale: it.g.scale.x, src: (it.mat.map?.image as HTMLImageElement | undefined)?.src ?? '' } : null;
     },
     centreMonth() {
       const dist = (b: { start: number; end: number }) => Math.abs((b.start + b.end) / 2 - S.cx);
