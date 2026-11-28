@@ -1,0 +1,8 @@
+node_modules
+dist
+public/img
+.env
+*.key.json
+test-results
+playwright-report
+.superpowers

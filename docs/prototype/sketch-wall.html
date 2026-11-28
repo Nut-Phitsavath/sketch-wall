@@ -1,0 +1,797 @@
+<title>Sketch Wall</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Nanum+Pen+Script&display=swap">
+<style>
+/* Sketchbook: grey toned drawing paper, graphite, white charcoal, one blue and one red pencil. Single committed light look.
+   Layout: full-bleed 3D paper wall; level 1 = timeline + one bottom strip; level 2 = month card left (bottom on phone) + showcase band;
+   level 3 = full-screen viewer with a notes column. */
+:root{
+  --toned:#c3c3be; --card:#fbfbf8; --graphite:#26262a; --muted:#55555b; --line:#26262a;
+  --blue:#2f4f9a; --red:#b8322a; --tape:#e8dfc6;
+  --hand:"Nanum Pen Script","Segoe Print",cursive; --ui:"Kalam","Segoe Print",cursive;
+  color-scheme:light;
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--toned); color:var(--graphite); font-family:var(--ui); overflow:hidden}
+#stage{position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab}
+#stage.dragging{cursor:grabbing}
+.hud{position:fixed; z-index:5}
+/* a paper card with a slightly uneven pencil border */
+.card{background:var(--card); border:1.6px solid var(--line); border-radius:3px 14px 4px 12px / 12px 4px 14px 3px; box-shadow:2px 3px 0 rgba(0,0,0,.1)}
+.lbl{font-size:12px; font-weight:700; letter-spacing:.02em; text-transform:lowercase; color:var(--blue)}
+button{font:inherit; font-size:15px; font-weight:400; color:var(--graphite); background:transparent; border:0; padding:5px 11px; cursor:pointer; line-height:1.3; border-radius:3px 9px 3px 8px / 8px 3px 9px 3px}
+button:hover{background:rgba(47,79,154,.09)}
+button[aria-pressed="true"]{background:var(--blue); color:#fff}
+button:disabled{opacity:.4; cursor:default}
+button:focus-visible,label:focus-within{outline:2px dashed var(--red); outline-offset:2px}
+
+.top{top:calc(env(safe-area-inset-top,0px) + 14px); left:max(16px,env(safe-area-inset-left,0px)); right:max(16px,env(safe-area-inset-right,0px));
+  display:flex; justify-content:space-between; align-items:flex-start; gap:10px; pointer-events:none; flex-wrap:wrap}
+.top > *{pointer-events:auto}
+.brand{padding:8px 16px 10px}
+.brand h1{margin:0; font-family:var(--hand); font-weight:400; font-size:38px; line-height:.9}
+.brand p{margin:2px 0 0; font-size:14px; color:var(--muted)}
+.years{display:flex; gap:2px; padding:4px}
+.years button{font-family:var(--hand); font-size:24px; padding:0 12px}
+.strip{left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom,0px) + 14px); display:flex; flex-wrap:wrap; align-items:center; gap:2px; padding:4px; max-width:calc(100% - 32px); justify-content:center}
+.strip .sep{width:1.6px; align-self:stretch; background:var(--line); margin:4px 6px; opacity:.5}
+.strip button span{font-size:12px; opacity:.7; margin-left:5px}
+.pop{left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom,0px) + var(--strip-h,48px) + 24px); width:min(820px,calc(100% - 32px)); padding:12px 16px}
+.pop h2{margin:0 0 6px; font-family:var(--hand); font-weight:400; font-size:30px; line-height:1; display:flex; justify-content:space-between; gap:12px; align-items:baseline}
+.stats{display:flex; flex-wrap:wrap; gap:2px 18px; font-size:14px; color:var(--muted); margin-bottom:8px}
+.stats b{color:var(--graphite); font-weight:700; font-variant-numeric:tabular-nums}
+.heat-wrap{overflow-x:auto; scrollbar-width:none}
+.heat-wrap::-webkit-scrollbar{display:none}
+.heat-in{position:relative; width:max-content; padding-top:17px}
+.heat-months{position:absolute; top:0; left:0; height:15px}
+.heat-months span{position:absolute; font-size:12px; color:var(--muted); white-space:nowrap; line-height:1; cursor:pointer; padding:1px 2px; margin-left:-2px}
+.heat-months span:hover{color:var(--red)}
+.heat-months span.y{color:var(--graphite); font-weight:700}
+.heat{display:grid; grid-template-rows:repeat(7,var(--c,11px)); grid-auto-flow:column; grid-auto-columns:var(--c,11px); gap:2px}
+.heat i{background:rgba(38,38,42,.07); border-radius:2px; cursor:pointer}
+.heat i.l1{background:rgba(38,38,42,.32)} .heat i.l2{background:rgba(38,38,42,.6)} .heat i.l3{background:var(--graphite)}
+.heat i.out{background:transparent; cursor:default}
+.heat i:not(.out):hover{outline:1.5px solid var(--red)}
+.about p{margin:0 0 8px; font-size:16px; line-height:1.55; max-width:60ch}
+.about .ph{color:var(--muted); font-size:14px}
+.proto{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+.proto label{display:inline-flex; align-items:center; padding:5px 12px; background:var(--blue); color:#fff; font-size:15px; cursor:pointer; border-radius:3px 9px 3px 8px / 8px 3px 9px 3px}
+#file{position:absolute; width:1px; height:1px; opacity:0; pointer-events:none}
+.proto select{font:inherit; font-size:15px; color:var(--graphite); background:var(--card); border:1.6px solid var(--line); border-radius:6px; padding:3px 6px}
+.proto button{border:1.6px solid var(--line)}
+
+/* level 2: the month card */
+.mpanel{left:max(16px,env(safe-area-inset-left,0px)); top:calc(env(safe-area-inset-top,0px) + 96px); bottom:calc(env(safe-area-inset-bottom,0px) + var(--strip-h,48px) + 26px);
+  width:320px; padding:14px 18px 16px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; scrollbar-width:none}
+.mpanel::-webkit-scrollbar{display:none}
+.m-name{margin:0; font-family:var(--hand); font-weight:400; font-size:76px; line-height:.8; color:var(--graphite)}
+.m-year{font-family:var(--hand); font-size:30px; line-height:1; color:var(--blue)}
+.m-count{display:flex; align-items:baseline; gap:8px; font-size:15px; color:var(--muted)}
+.m-count b{font-family:var(--hand); font-weight:400; font-size:48px; line-height:.8; color:var(--red)}
+.cats{display:grid; gap:4px}
+.cat-row{display:grid; grid-template-columns:80px 1fr 22px; gap:8px; align-items:center; font-size:14px; color:var(--muted)}
+.cat-row i{height:8px; position:relative; border-bottom:1.5px solid rgba(38,38,42,.25)}
+/* hatched bar, like shading with a pencil */
+.cat-row i::after{content:""; position:absolute; inset:0 auto 0 0; width:var(--w); background:repeating-linear-gradient(-55deg, var(--graphite) 0 1.5px, transparent 1.5px 4px)}
+.cat-row b{color:var(--graphite); text-align:right; font-variant-numeric:tabular-nums}
+.cal{display:grid; grid-template-columns:repeat(7,1fr); gap:2px}
+.cal span{font-size:12px; text-align:center; color:var(--muted)}
+.cal i{aspect-ratio:1; display:grid; place-items:center; font-style:normal; font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums; border-radius:50%}
+.cal i.on{color:var(--graphite); font-weight:700; cursor:pointer; box-shadow:inset 0 0 0 2px var(--red); border-radius:48% 52% 45% 55% / 55% 45% 52% 48%; transform:rotate(-8deg)}
+.cal i.on:hover{background:rgba(184,50,42,.12)}
+.m-range{font-size:14px; color:var(--muted); line-height:1.45}
+.m-range b{color:var(--graphite)}
+.m-nav{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:auto}
+.m-nav button{border:1.6px solid var(--line)}
+.m-nav .back{grid-column:1 / -1; background:var(--graphite); color:#fff}
+@media (max-width:899px){
+  .mpanel{top:auto; bottom:calc(env(safe-area-inset-bottom,0px) + var(--strip-h,48px) + 22px); right:max(16px,env(safe-area-inset-right,0px)); width:auto;
+    padding:10px 14px; gap:6px; display:grid; grid-template-columns:1fr auto; align-items:end}
+  .mpanel .lbl,.cats,.calwrap,.m-range{display:none}
+  .m-name{font-size:46px} .m-year{font-size:22px} .m-count b{font-size:32px}
+  .m-nav{grid-template-columns:repeat(3,auto); margin:0} .m-nav .back{grid-column:auto}
+}
+
+/* level 3: the viewer */
+.viewer{position:fixed; inset:0; z-index:20; background:rgba(220,220,215,.96); display:grid; grid-template-columns:minmax(0,1fr) 330px}
+.v-stage{position:relative; overflow:hidden; touch-action:none; cursor:zoom-in}
+.v-stage.zoomed{cursor:grab}
+.v-stage img{position:absolute; left:50%; top:50%; transform-origin:center; user-select:none; -webkit-user-drag:none; box-shadow:3px 6px 0 rgba(0,0,0,.08), 0 18px 40px -18px rgba(0,0,0,.35)}
+.v-side{margin:16px max(16px,env(safe-area-inset-right,0px)) 16px 0; padding:18px 20px; display:flex; flex-direction:column; gap:12px; overflow-y:auto}
+.v-title{margin:0; font-family:var(--hand); font-weight:400; font-size:46px; line-height:.9; text-wrap:balance; overflow-wrap:anywhere}
+.v-dl{display:grid; grid-template-columns:auto 1fr; gap:4px 14px; margin:0; font-size:15px}
+.v-dl dt{font-size:13px; color:var(--blue); font-weight:700}
+.v-dl dd{margin:0}
+.v-pos{font-size:14px; color:var(--muted)}
+.v-pos b{color:var(--red)}
+.v-nav{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:auto}
+.v-nav button{border:1.6px solid var(--line)}
+.v-nav .close{grid-column:1 / -1; background:var(--graphite); color:#fff}
+.v-zoom{position:absolute; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom,0px) + 16px); display:flex; gap:2px; padding:3px}
+.v-arrow{position:absolute; top:50%; transform:translateY(-50%); width:46px; height:58px; display:grid; place-items:center; font-family:var(--hand); font-size:40px; padding:0}
+.v-arrow.l{left:max(12px,env(safe-area-inset-left,0px))} .v-arrow.r{right:12px}
+@media (max-width:899px){
+  .viewer{grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto}
+  .v-side{margin:0 12px calc(env(safe-area-inset-bottom,0px) + 12px); max-height:40vh; padding:12px 14px; gap:8px}
+  .v-title{font-size:34px} .v-zoom{bottom:12px}
+}
+.toast{left:50%; transform:translateX(-50%); top:calc(env(safe-area-inset-top,0px) + 100px); padding:7px 14px; font-size:15px; max-width:calc(100% - 32px); z-index:30}
+@media (max-width:640px){ .brand{flex:1 1 100%} .brand h1{font-size:32px} }
+</style>
+
+<canvas id="stage" aria-label="A wall of toned drawing paper with sketches taped along a hand-drawn timeline"></canvas>
+
+<div class="hud top" id="top">
+  <div class="brand card">
+    <h1>sketch wall</h1>
+    <p id="hint">Scroll to walk the timeline. Click a month to open it.</p>
+  </div>
+  <div class="years card" id="years" role="group" aria-label="Jump to year"></div>
+</div>
+
+<aside class="hud mpanel card" id="mpanel" hidden aria-live="polite">
+  <div>
+    <div class="lbl" id="mCode"></div>
+    <h2 class="m-name" id="mName"></h2>
+    <div class="m-year" id="mYear"></div>
+  </div>
+  <div class="m-count" id="mCount"></div>
+  <div class="calwrap"><div class="lbl" style="margin-bottom:4px">days drawn</div><div class="cal" id="mCal"></div></div>
+  <div class="m-range" id="mRange"></div>
+  <div class="m-nav">
+    <button id="mPrev"></button><button id="mNext"></button>
+    <button class="back" id="mBack">Back to timeline</button>
+  </div>
+</aside>
+
+<div class="hud pop card" id="popActivity" hidden>
+  <h2><span>activity</span><span class="lbl">click a day to open its month</span></h2>
+  <div class="stats" id="stats"></div>
+  <div class="heat-wrap" id="heatWrap"><div class="heat-in" id="track"><div class="heat-months" id="heatMonths"></div><div class="heat" id="heat"></div></div></div>
+</div>
+<div class="hud pop card about" id="popAbout" hidden>
+  <h2><span>about</span></h2>
+  <p>Every sketch I make goes up on this wall, in the order I drew it. Heads, studies, full bodies: the finished ones and the messy ones.</p>
+  <p class="ph">Placeholder: your bio and social links go here.</p>
+</div>
+<div class="hud pop card" id="popProto" hidden>
+  <h2><span>prototype tools</span><span class="lbl">not on the real site</span></h2>
+  <div class="proto">
+    <label for="file">Add your art<input id="file" type="file" accept="image/*" multiple></label>
+    <button id="stress">+30 test sketches</button>
+    <button id="rm" aria-pressed="false">Reduce motion</button>
+  </div>
+</div>
+
+<div class="hud strip card" id="strip">
+  <button id="bActivity" aria-pressed="false">Activity</button>
+  <button id="bAbout" aria-pressed="false">About</button>
+  <button id="bProto" aria-pressed="false">Prototype</button>
+</div>
+
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vTitle">
+  <div class="v-stage" id="vStage">
+    <img id="vImg" alt="">
+    <button class="v-arrow l card" id="vPrev" aria-label="Previous sketch">‹</button>
+    <button class="v-arrow r card" id="vNext" aria-label="Next sketch">›</button>
+    <div class="v-zoom card"><button id="zOut" aria-label="Zoom out">−</button><button id="zFit">Fit</button><button id="zIn" aria-label="Zoom in">+</button></div>
+  </div>
+  <div class="v-side card">
+    <div class="lbl" id="vCode"></div>
+    <h2 class="v-title" id="vTitle"></h2>
+    <dl class="v-dl"><dt>drawn</dt><dd id="vDate"></dd><dt>note</dt><dd id="vNote"></dd></dl>
+    <div class="v-pos" id="vPos"></div>
+    <div class="v-nav"><button id="vPrev2">‹ Prev</button><button id="vNext2">Next ›</button><button class="close" id="vClose">Back to month</button></div>
+  </div>
+</div>
+<div class="hud toast card" id="toast" role="status" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+const V3 = THREE.Vector3, $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v)), clamp01 = v => clamp(v,0,1), ease = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTH = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const fmt = d => `${MON[+d.slice(5,7)-1]} ${d.slice(0,4)}`;
+const fmtLong = d => `${+d.slice(8,10)} ${MONTH[+d.slice(5,7)-1]} ${d.slice(0,4)}`;
+const HAND = '"Nanum Pen Script","Segoe Print",cursive';
+const GRAPHITE = '38,38,42', RED = '184,50,42';
+
+// ---------- placeholder sketch generator (graphite / col-erase on copy paper) ----------
+function makeSketch(p){
+  const L = p.orient === 'l', W = L ? 900 : 680, H = L ? 680 : 900;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), r = rng(p.seed);
+  g.fillStyle = '#f7f6f2'; g.fillRect(0,0,W,H);
+  for (let i=0;i<6000;i++){ g.fillStyle=`rgba(90,85,75,${r()*0.05})`; g.fillRect(r()*W,r()*H,1.5,1.5); }
+  const ink = p.kind==='gesture' ? '52,92,160' : '38,38,44';
+  const j = () => (r()-.5)*3;
+  const line = (pts,a=.55,w=1.6,passes=2) => { for(let k=0;k<passes;k++){ g.beginPath(); g.strokeStyle=`rgba(${ink},${a*(.6+r()*.4)})`; g.lineWidth=w*(.7+r()*.6); g.lineCap='round'; g.lineJoin='round';
+      g.moveTo(pts[0][0]+j(),pts[0][1]+j()); for(let i=1;i<pts.length;i++) g.lineTo(pts[i][0]+j()*.5,pts[i][1]+j()*.5); g.stroke(); } };
+  const seg = (x1,y1,x2,y2,a=.5,w=1.5) => { const dx=x2-x1, dy=y2-y1, o=.03+r()*.06; line([[x1-dx*o,y1-dy*o],[(x1+x2)/2+j(),(y1+y2)/2+j()],[x2+dx*o,y2+dy*o]],a,w,1); };
+  const ell = (cx,cy,rx,ry,rot=0,a=.5,w=1.4,turns=1.15) => { const pts=[], st=r()*6.28, n=56; for(let i=0;i<=n*turns;i++){ const t=st+i/n*6.28, x=Math.cos(t)*rx*(1+(r()-.5)*.03), y=Math.sin(t)*ry*(1+(r()-.5)*.03);
+      pts.push([cx+x*Math.cos(rot)-y*Math.sin(rot), cy+x*Math.sin(rot)+y*Math.cos(rot)]); } line(pts,a,w,1); };
+  const curve = (pts,a,w) => { const out=[]; for(let i=0;i<pts.length-1;i++){ const [x1,y1]=pts[i],[x2,y2]=pts[i+1]; for(let t=0;t<1;t+=.1) out.push([x1+(x2-x1)*t,y1+(y2-y1)*t]); } out.push(pts[pts.length-1]); line(out,a,w); };
+  const hatch = (cx,cy,rad,ang,n,a=.28,f0=0,f1=1) => { const ca=Math.cos(ang), sa=Math.sin(ang); for(let i=0;i<n;i++){ const o=(f0+(f1-f0)*i/n)*2*rad-rad, len=Math.sqrt(Math.max(0,rad*rad-o*o))*.9;
+      const px=cx-sa*o, py=cy+ca*o; seg(px-ca*len,py-sa*len,px+ca*len,py+sa*len,a,1.1); } };
+  const head = (cx,cy,R) => {
+    const q=(r()-.5)*1.3, s=Math.sin(q);
+    ell(cx,cy,R,R,0,.55,1.6);
+    const mid=[]; for(let t=-1;t<=1.001;t+=.1) mid.push([cx+s*R*Math.sqrt(1-t*t)*.95, cy+t*R]); mid.push([cx+s*R*.85, cy+R*1.55]); line(mid,.45,1.3);
+    ell(cx,cy+R*.05,R*.98,R*.18,0,.3,1.1);
+    ell(cx-s*R*.55,cy+R*.05,R*.32,R*.55,0,.35,1.2);
+    const chin=[cx+s*R*.85, cy+R*1.55];
+    seg(cx-R*.8,cy+R*.45,chin[0],chin[1],.5,1.5); seg(cx+R*.8,cy+R*.45,chin[0],chin[1],.5,1.5);
+    seg(cx-R*.75,cy+R*.62,cx+R*.75,cy+R*.62,.25,1); seg(cx-R*.6,cy+R*1.05,cx+R*.6,cy+R*1.05,.25,1);
+    hatch(cx,cy,R,-.9,14,.2, s>0?0:.6, s>0?.4:1);
+  };
+  const figure = (x,y,s) => {
+    const b=(r()-.5)*.9;
+    curve([[x,y],[x+b*s*.5,y+.6*s],[x+b*s,y+1.2*s],[x-b*s*.4,y+2.4*s]],.75,2.6);
+    ell(x,y,.16*s,.2*s,b*.3,.6,1.6);
+    ell(x+b*s*.45,y+.6*s,.26*s,.36*s,b*.5,.5,1.4);
+    ell(x+b*s*.9,y+1.15*s,.24*s,.16*s,-b*.4,.5,1.4);
+    const sh=[x+b*s*.4,y+.35*s], hip=[x+b*s*.9,y+1.2*s];
+    for(const side of [-1,1]){
+      const e=[sh[0]+side*(.3+r()*.25)*s, sh[1]+(.25+r()*.3)*s], h=[e[0]+side*(r()*.3)*s, e[1]+(.3+r()*.2)*s*(r()>.5?1:-1)];
+      curve([[sh[0]+side*.2*s,sh[1]],e,h],.55,1.6);
+      const k=[hip[0]+side*(.12+r()*.2)*s, hip[1]+.6*s], f=[k[0]+side*(r()-.3)*.35*s, k[1]+.6*s];
+      curve([[hip[0]+side*.1*s,hip[1]],k,f],.55,1.7);
+    }
+  };
+  const boxes = () => {
+    const hy=H*(.36+r()*.12), vp1=[-W*.35,hy], vp2=[W*1.35,hy];
+    seg(0,hy,W,hy,.25,1);
+    const tw=(p,vp,f)=>[p[0]+(vp[0]-p[0])*f, p[1]+(vp[1]-p[1])*f];
+    const isect=(a,b,c,d)=>{ const d1=[b[0]-a[0],b[1]-a[1]], d2=[d[0]-c[0],d[1]-c[1]], den=d1[0]*d2[1]-d1[1]*d2[0]; const t=((c[0]-a[0])*d2[1]-(c[1]-a[1])*d2[0])/den; return [a[0]+d1[0]*t,a[1]+d1[1]*t]; };
+    for(let i=0;i<3;i++){
+      const x=W*(.22+i*.28)+(r()-.5)*40, y1=H*(.18+r()*.5), y2=y1+H*(.12+r()*.14);
+      const At=[x,y1], Ab=[x,y2], f1=.12+r()*.1, f2=.1+r()*.1;
+      const Lt=tw(At,vp1,f1), Lb=tw(Ab,vp1,f1), Rt=tw(At,vp2,f2), Rb=tw(Ab,vp2,f2);
+      seg(...At,...Ab,.65,1.8); seg(...Lt,...Lb,.5,1.5); seg(...Rt,...Rb,.5,1.5);
+      seg(...At,...Lt,.6,1.5); seg(...At,...Rt,.6,1.5); seg(...Ab,...Lb,.6,1.5); seg(...Ab,...Rb,.6,1.5);
+      const top = y1>hy, Ft = top ? isect(Lt,vp2,Rt,vp1) : isect(Lb,vp2,Rb,vp1);
+      const [l,rr]= top ? [Lt,Rt] : [Lb,Rb];
+      seg(...l,...Ft,.3,1.1); seg(...rr,...Ft,.3,1.1);
+      seg(...At,...tw(At,vp1,.45),.12,1); seg(...At,...tw(At,vp2,.4),.12,1); seg(...Ab,...tw(Ab,vp2,.4),.12,1);
+      for(let k=1;k<9;k++){ const t=k/9; seg(At[0]+(Rt[0]-At[0])*t, At[1]+(Rt[1]-At[1])*t, Ab[0]+(Rb[0]-Ab[0])*t, Ab[1]+(Rb[1]-Ab[1])*t, .2, 1); }
+    }
+  };
+  const hand = (cx,cy,s) => {
+    const a=(r()-.5)*.6, ca=Math.cos(a), sa=Math.sin(a), P=(x,y)=>[cx+x*ca-y*sa, cy+x*sa+y*ca];
+    line([P(-.45*s,.1*s),P(.45*s,0),P(.4*s,.9*s),P(-.35*s,.95*s),P(-.45*s,.1*s)],.55,1.6,2);
+    for(let f=0;f<4;f++){
+      const bx=-.38*s+f*.25*s, len=[.75,.95,.9,.65][f]*s, bend=r()*.25;
+      let pt=P(bx,0), pts=[pt];
+      for(let k=1;k<=3;k++){ pt=P(bx+(r()-.5)*.05*s - bend*k*.08*s, -len*k/3); pts.push(pt); ell(pt[0],pt[1],.06*s,.04*s,a,.3,1,1); }
+      line(pts,.5,1.5);
+    }
+    line([P(-.45*s,.4*s),P(-.75*s,.1*s),P(-.9*s,-.25*s)],.5,1.6);
+    hatch(...P(.1*s,.55*s),.35*s,-.7,10,.18,.5,1);
+  };
+  const still = () => {
+    const vx=W*.38, top=H*.22, base=H*.72, bw=W*.17;
+    ell(vx,top,bw*.35,bw*.1,0,.5,1.4); ell(vx,top+H*.12,bw*.22,bw*.07,0,.3,1.1); ell(vx,top+H*.3,bw,bw*.25,0,.3,1.1); ell(vx,base,bw*.6,bw*.16,0,.45,1.4);
+    for(const sd of [-1,1]) curve([[vx+sd*bw*.35,top],[vx+sd*bw*.22,top+H*.12],[vx+sd*bw,top+H*.3],[vx+sd*bw*.6,base]],.6,1.7);
+    seg(vx,top-20,vx,base+20,.15,1);
+    hatch(vx+bw*.3,top+H*.32,bw*.75,-1.1,16,.22,.55,1);
+    const sx=W*.72, sy=base-W*.1, R=W*.1;
+    ell(sx,sy,R,R,0,.6,1.6); hatch(sx,sy,R,-.8,18,.26,.45,1);
+    ell(sx+R*.5,base+R*.08,R*1.2,R*.22,0,.3,1.2); hatch(sx+R*.5,base+R*.08,R*.6,0,8,.25);
+    seg(W*.05,base+R*.1,W*.95,base-R*.05,.35,1.3);
+  };
+  const eye = (cx,cy,s) => {
+    curve([[cx-s,cy],[cx-s*.4,cy-s*.45],[cx+s*.4,cy-s*.42],[cx+s,cy+s*.05]],.6,1.7);
+    curve([[cx-s,cy],[cx-s*.3,cy+s*.3],[cx+s*.5,cy+s*.28],[cx+s,cy+s*.05]],.45,1.4);
+    ell(cx+s*.05,cy-s*.02,s*.3,s*.3,0,.5,1.4); g.fillStyle=`rgba(${ink},.7)`; g.beginPath(); g.arc(cx+s*.05,cy-s*.02,s*.11,0,7); g.fill();
+    hatch(cx+s*.05,cy-s*.02,s*.29,-.6,9,.2,0,.5);
+    curve([[cx-s*1.1,cy-s*.6],[cx-s*.2,cy-s*.95],[cx+s*.9,cy-s*.75]],.5,2.2);
+    for(let i=0;i<6;i++){ const t=.15+i*.13, x=cx-s+t*2*s, y=cy-s*.42*Math.sin(t*Math.PI)-s*.02; seg(x,y,x+s*.06,y-s*.14,.4,1.1); }
+  };
+  ({
+    head: () => { for(let i=0;i<3;i++){ L ? head(W*(.2+i*.3),H*.38+(i%2)*40,W*.1) : head(W*(i===2?.5:.3+i*.4),H*(i<2?.25:.65),W*.15); } },
+    gesture: () => { const n=L?4:3; for(let i=0;i<n;i++) figure(W*((i+.5)/n)+(r()-.5)*30, H*.12+r()*40, H*.3*(L?1:.9)); },
+    boxes, still,
+    hand: () => L ? (hand(W*.3,H*.62,H*.28), hand(W*.72,H*.6,H*.24)) : hand(W*.55,H*.6,W*.32),
+    eye: () => { for(let i=0;i<(L?4:3);i++) eye(L ? W*(.27+(i%2)*.46) : W*.5, L ? H*(.3+Math.floor(i/2)*.42) : H*(.2+i*.3), L?W*.14:W*.22); }
+  })[p.kind]();
+  g.font = '20px Consolas, monospace'; g.fillStyle = `rgba(${ink},.42)`;
+  g.fillText(p.date.slice(0,7).replace('-','.'), W-110, H-28);
+  return c;
+}
+
+// ---------- the sketches (placeholders) ----------
+const CATS = [{id:'heads',name:'Heads'},{id:'studies',name:'Studies'},{id:'body',name:'Full body'}];
+const catName = id => CATS.find(c => c.id===id).name;
+const catOf = kind => kind==='head' ? 'heads' : kind==='gesture' ? 'body' : 'studies';
+const PIECES = [
+  {title:'Boxes in two-point', date:'2025-11-20', medium:'HB pencil, sketchbook', kind:'boxes', orient:'l'},
+  {title:'Left hand, relaxed', date:'2026-01-09', medium:'Graphite, A4 copy paper', kind:'hand', orient:'p'},
+  {title:'Loomis heads, three angles', date:'2026-02-14', medium:'Graphite, A4 copy paper', kind:'head', orient:'l'},
+  {title:'Two-minute gestures', date:'2026-03-02', medium:'Blue col-erase pencil', kind:'gesture', orient:'l'},
+  {title:'Gesture warm-up', date:'2026-03-03', medium:'Blue col-erase pencil', kind:'gesture', orient:'p'},
+  {title:'Hand from the side', date:'2026-03-09', medium:'HB pencil, sketchbook', kind:'hand', orient:'l'},
+  {title:'Vase and ball, one light', date:'2026-03-18', medium:'2B graphite', kind:'still', orient:'p'},
+  {title:'Head turning away', date:'2026-03-24', medium:'2B graphite', kind:'head', orient:'p'},
+  {title:'Eye studies', date:'2026-05-03', medium:'Graphite, A4 copy paper', kind:'eye', orient:'l'},
+  {title:'Longer poses, 5 min', date:'2026-06-11', medium:'Blue col-erase pencil', kind:'gesture', orient:'p'},
+  {title:'Head from below', date:'2026-08-27', medium:'2B graphite', kind:'head', orient:'p'},
+  {title:'Hands holding a cup', date:'2026-10-05', medium:'HB pencil, sketchbook', kind:'hand', orient:'l'},
+];
+
+// ---------- renderer ----------
+const canvas = $('stage');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc3c3be);
+const camera = new THREE.PerspectiveCamera(36, innerWidth/innerHeight, .05, 200);
+function canvasTex(c, srgb=true){ const t=new THREE.CanvasTexture(c); if(srgb) t.encoding=THREE.sRGBEncoding; t.anisotropy=maxAniso; return t; }
+function addPiece(p, source){
+  p.src = source; p.tex = canvasTex(source); p.aspect = source.width/source.height;
+  p.mat = new THREE.MeshStandardMaterial({map:p.tex, roughness:.95});
+  const r = rng(p.seed*7+3); p.j = {h:r(), rot:r(), x:r(), y:r(), curl:r(), tape:r(), w:r()*6.28};
+}
+PIECES.forEach((p,i) => { p.seed = 1000+i*97; p.cat = catOf(p.kind); addPiece(p, makeSketch(p)); });
+const byDate = () => [...PIECES].sort((a,b) => a.date.localeCompare(b.date));
+
+// ---------- the toned paper wall ----------
+const TONED = (() => { const c=document.createElement('canvas'), b=document.createElement('canvas'); c.width=c.height=b.width=b.height=512;
+  const g=c.getContext('2d'), h=b.getContext('2d'), r=rng(11);
+  g.fillStyle='#c6c6c1'; g.fillRect(0,0,512,512); h.fillStyle='#808080'; h.fillRect(0,0,512,512);
+  for(let i=0;i<26000;i++){ const x=r()*512, y=r()*512, v=r(), s=.8+r()*1.6;   // paper tooth
+    g.fillStyle = v>.5 ? `rgba(235,235,230,${r()*.12})` : `rgba(80,80,78,${r()*.08})`; g.fillRect(x,y,s,s);
+    h.fillStyle = v>.5 ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.35)'; h.fillRect(x,y,s,s); }
+  for(let i=0;i<60;i++){ g.strokeStyle=`rgba(90,90,88,${r()*.06})`; g.lineWidth=.6; g.beginPath(); const x=r()*512, y=r()*512; g.moveTo(x,y); g.quadraticCurveTo(x+r()*30-15,y+r()*30-15,x+r()*40-20,y+r()*40-20); g.stroke(); } // fibres
+  const map = canvasTex(c), bump = canvasTex(b,false); [map,bump].forEach(t => t.wrapS = t.wrapT = THREE.RepeatWrapping); return {map, bump}; })();
+// one repeatable pencil stroke, used for the long timeline line
+const STROKE = (() => { const c=document.createElement('canvas'); c.width=1024; c.height=48; const g=c.getContext('2d'), r=rng(3);
+  for(let pass=0;pass<3;pass++){ g.strokeStyle=`rgba(${GRAPHITE},${.35+r()*.3})`; g.lineWidth=2.2+r()*2; g.lineCap='round'; g.beginPath(); g.moveTo(0,24+(r()-.5)*4);
+    for(let x=0;x<=1024;x+=32) g.lineTo(x, 24 + Math.sin(x/170+pass)*2.5 + (r()-.5)*2); g.stroke(); }
+  for(let i=0;i<500;i++){ g.fillStyle=`rgba(${GRAPHITE},${r()*.25})`; g.fillRect(r()*1024, 20+r()*8, 1.5, 1); }
+  const t = canvasTex(c); t.wrapS = THREE.RepeatWrapping; return t; })();
+const SHADOW = (() => { const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d'); g.filter='blur(9px)'; g.fillStyle='#000'; g.fillRect(22,22,84,84); return canvasTex(c); })();
+
+const LINE_Y = 2.05, TOP = 1.6, PER_COL = 5, ROW_GAP = .2, TAG_H = .1;
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshStandardMaterial({map:TONED.map, bumpMap:TONED.bump, bumpScale:.006, roughness:1}));
+scene.add(wall);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d6d0, .72)); // kept under 1 so white paper doesn't wash out the pencil
+const sun = new THREE.DirectionalLight(0xffffff, .22); sun.position.set(-4, 6, 8); scene.add(sun, sun.target);
+const world = new THREE.Group(); scene.add(world);
+const tapeMat = new THREE.MeshStandardMaterial({color:0xe8dfc6, roughness:.9, transparent:true, opacity:.88});
+const tapeGeo = new THREE.PlaneGeometry(.22,.075);
+const SHARED = new Set([tapeGeo]);
+
+// hand lettering: graphite, with an optional white-charcoal highlight offset up-left
+function handTex(text, px, {color=GRAPHITE, alpha=.9, chalk=false}={}){
+  const c = document.createElement('canvas'), g = c.getContext('2d'), f = `${px}px ${HAND}`; g.font = f;
+  const pad = px*.25, w = Math.ceil(g.measureText(text).width + pad*2); c.width = w; c.height = Math.ceil(px*1.2);
+  g.font = f; g.textBaseline = 'middle';
+  if(chalk){ g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText(text, pad - px*.03, c.height/2 - px*.03); }
+  g.fillStyle = `rgba(${color},${alpha})`; g.fillText(text, pad, c.height/2);
+  // graphite grain: knock a little out of the letters
+  g.globalCompositeOperation = 'destination-out'; const r = rng(text.length*7+px);
+  for(let i=0;i<w*c.height/40;i++){ g.fillStyle = `rgba(0,0,0,${r()*.35})`; g.fillRect(r()*w, r()*c.height, 1.5, 1.5); }
+  return {tex:canvasTex(c), aspect:c.width/c.height};
+}
+function handText(text, h, opts){ const {tex, aspect} = handTex(text, 120, opts);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(h*aspect, h), new THREE.MeshBasicMaterial({map:tex, transparent:true, depthWrite:false}));
+  m.userData.own = 'map'; m.userData.w = h*aspect; return m; }
+// red-pencil loop, drawn around a month name when you point at it or open it
+const CIRCLE = (() => { const c=document.createElement('canvas'); c.width=512; c.height=220; const g=c.getContext('2d'), r=rng(21);
+  g.strokeStyle=`rgba(${RED},.85)`; g.lineCap='round';
+  for(let pass=0;pass<2;pass++){ g.lineWidth=5+r()*2; g.beginPath(); const st=-.4+r()*.3;
+    for(let i=0;i<=72;i++){ const t=st+i/64*6.28, rx=232-pass*8+(r()-.5)*4, ry=88-pass*5+(r()-.5)*3; const x=256+Math.cos(t)*rx, y=110+Math.sin(t)*ry; i?g.lineTo(x,y):g.moveTo(x,y); } g.stroke(); }
+  return canvasTex(c); })();
+function doodle(kind, r){
+  const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d'); g.strokeStyle=`rgba(${GRAPHITE},.55)`; g.lineWidth=3; g.lineCap='round'; g.lineJoin='round'; g.beginPath();
+  if(kind===0){ for(let i=0;i<=10;i++){ const a=i*Math.PI*.8-Math.PI/2, rr=i%2?20:50; const x=64+Math.cos(a)*rr*(1+(r()-.5)*.1), y=64+Math.sin(a)*rr; i?g.lineTo(x,y):g.moveTo(x,y); } }          // star
+  else if(kind===1){ for(let t=0;t<16;t+=.2){ const rr=4+t*3.2; const x=64+Math.cos(t)*rr, y=64+Math.sin(t)*rr; t?g.lineTo(x,y):g.moveTo(x,y); } }                                     // spiral
+  else { g.moveTo(14,92); g.quadraticCurveTo(50,20,108,46); g.moveTo(108,46); g.lineTo(84,32); g.moveTo(108,46); g.lineTo(92,68); }                                                      // arrow
+  g.stroke();
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(.34,.34), new THREE.MeshBasicMaterial({map:canvasTex(c), transparent:true, depthWrite:false})); m.userData.own='map'; return m;
+}
+function caption(n, date){
+  const {tex, aspect} = handTex(`${String(n).padStart(3,'0')} · ${MON[+date.slice(5,7)-1].toLowerCase()} ${date.slice(8,10)}`, 80, {alpha:.85});
+  const h = .085, m = new THREE.Mesh(new THREE.PlaneGeometry(h*aspect, h), new THREE.MeshBasicMaterial({map:tex, transparent:true, depthWrite:false})); m.userData.own='map'; m.userData.w = h*aspect; return m;
+}
+function paperGeo(w,h,p){
+  const geo = new THREE.PlaneGeometry(w,h,14,14), pos = geo.attributes.position, curl = .03+p.j.curl*.05;
+  for(let i=0;i<pos.count;i++){ const u=pos.getX(i)/(w/2), v=pos.getY(i)/(h/2), down=(1-v)/2;
+    pos.setZ(i, curl*down*down*(.45+.55*u*u) + .005*Math.sin(u*6+p.j.w)*Math.sin(v*4+p.j.w*.7) + .01*(1-u*u)*(1-v*v)); }
+  geo.computeVertexNormals(); return geo;
+}
+function clearGroup(g){ g.traverse(o => { if(o.geometry && !SHARED.has(o.geometry)) o.geometry.dispose(); if(o.userData.own){ if(o.userData.own==='map') o.material.map.dispose(); o.material.dispose(); } }); g.clear(); }
+// red pencil corner marks for the current selection
+const brackets = new THREE.Group(); scene.add(brackets);
+const bracketMat = new THREE.MeshBasicMaterial({color:0xb8322a, transparent:true, opacity:.9, depthWrite:false});
+let bracketKey = '';
+function setBrackets(key, x, y, z, w, h){
+  if(!key){ brackets.visible = false; bracketKey = ''; return; }
+  brackets.visible = true; brackets.position.set(x, y, z);
+  if(key === bracketKey) return; bracketKey = key;
+  brackets.children.forEach(c => c.geometry.dispose()); brackets.clear();
+  const L = Math.min(.3, Math.min(w,h)*.22), t = .024, hw = w/2, hh = h/2;
+  for(const sx of [-1,1]) for(const sy of [-1,1]){
+    const a = new THREE.Mesh(new THREE.PlaneGeometry(L, t), bracketMat); a.position.set(sx*(hw - L/2), sy*hh, 0); a.rotation.z = (Math.random()-.5)*.06;
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(t, L), bracketMat); b.position.set(sx*hw, sy*(hh - L/2), 0); b.rotation.z = (Math.random()-.5)*.06; brackets.add(a, b);
+  }
+}
+
+// ---------- layout ----------
+let items = [], meshes = [], months = [], total = 10;
+const monthKey = d => d.slice(0,7);
+function nextMonth(k){ let [y,m] = k.split('-').map(Number); m++; if(m>12){ m=1; y++; } return `${y}-${String(m).padStart(2,'0')}`; }
+const indexOf = new Map();
+function build(){
+  clearGroup(world); items = []; meshes = []; months = [];
+  const list = byDate(); if(!list.length) return;
+  indexOf.clear(); list.forEach((p,i) => indexOf.set(p, i+1));
+  const dr = rng(77);
+  let x = 1.4, k = monthKey(list[0].date); const end = monthKey(list[list.length-1].date), startX = x;
+  for(;;){
+    const ps = list.filter(p => monthKey(p.date)===k), start = x; let low = TOP;
+    if(ps.length){
+      const cols = []; let col = null;
+      ps.forEach(p => { const h = (p.aspect<1 ? .82 : .64)*(.92+p.j.h*.16), w = h*p.aspect;
+        if(col && col.items.length<PER_COL) { col.items.push({p,w,h}); col.w = Math.max(col.w,w); } else { col = {items:[{p,w,h}], w}; cols.push(col); } });
+      x += .3;
+      cols.forEach(c => {
+        let y = TOP - c.items[0].p.j.y*.08;
+        c.items.forEach(it => {
+          const p = it.p, cx = x + c.w/2 + (p.j.x-.5)*.06, cy = y - it.h/2;
+          const g = new THREE.Group(); g.position.set(cx, cy, .03); g.rotation.z = (p.j.rot-.5)*.05;
+          const sh = new THREE.Mesh(new THREE.PlaneGeometry(it.w*1.22, it.h*1.22), new THREE.MeshBasicMaterial({map:SHADOW, transparent:true, opacity:.3, depthWrite:false}));
+          sh.userData.own = 'mat'; sh.position.set(.035, -.05, -.025); g.add(sh);
+          const m = new THREE.Mesh(paperGeo(it.w, it.h, p), p.mat); m.userData.p = p; g.add(m);
+          [-1,1].forEach(s => { const t = new THREE.Mesh(tapeGeo, tapeMat); t.position.set(s*(it.w/2-.05), it.h/2-.035, .012); t.rotation.z = s*(-.65+(p.j.tape-.5)*.3); g.add(t); });
+          const cap = caption(indexOf.get(p), p.date); cap.position.set(-it.w/2 + cap.userData.w/2, -it.h/2 - .06, .006); g.add(cap);
+          world.add(g); meshes.push(m);
+          items.push({p, g, m, mk:k, wall:{x:cx, y:cy, r:g.rotation.z}, w:it.w, h:it.h, sh:0, show:null, dim:0, lift:0});
+          y -= it.h + TAG_H + ROW_GAP; low = Math.min(low, cy - it.h/2 - TAG_H);
+        });
+        x += c.w + .4;
+      });
+      x += .3;
+    } else x += .75;
+    // a hand-drawn tick, the month name, and (hidden until needed) a red loop around it
+    const tick = new THREE.Mesh(new THREE.PlaneGeometry(.26, .03), new THREE.MeshBasicMaterial({map:STROKE, transparent:true, depthWrite:false})); tick.userData.own='mat';
+    tick.rotation.z = Math.PI/2 + (dr()-.5)*.12; tick.position.set(start, LINE_Y - .08, .01); world.add(tick);
+    const mon = +k.slice(5,7);
+    const lab = handText(MON[mon-1].toLowerCase(), .36, {alpha:ps.length ? .9 : .45}); lab.position.set(start + .08 + lab.userData.w/2 - .08, LINE_Y + .27, .012); world.add(lab);
+    const ring = new THREE.Mesh(new THREE.PlaneGeometry(lab.userData.w*1.35 + .12, .5), new THREE.MeshBasicMaterial({map:CIRCLE, transparent:true, opacity:0, depthWrite:false}));
+    ring.userData.own='mat'; ring.position.copy(lab.position); ring.position.z = .014; ring.rotation.z = (dr()-.5)*.1; world.add(ring);
+    if(mon===1 || k===monthKey(list[0].date)) yearMark(k.slice(0,4), start);
+    months.push({k, start, end:x, n:ps.length, low, lab, ring});
+    if(k===end) break; k = nextMonth(k);
+  }
+  // the timeline itself: one long pencil line, then a red arrow to "now"
+  const len = x + .3 - (startX - 2.5);
+  const tlTex = STROKE.clone(); tlTex.needsUpdate = true; tlTex.repeat.set(len/3.2, 1); // own copy so the short ticks keep repeat 1
+  const tl = new THREE.Mesh(new THREE.PlaneGeometry(len, .1), new THREE.MeshBasicMaterial({map:tlTex, transparent:true, depthWrite:false})); tl.userData.own='map';
+  tl.position.set((startX - 2.5 + x + .3)/2, LINE_Y, .008); world.add(tl);
+  const arrow = handText('→ now', .42, {color:RED, alpha:.92}); arrow.position.set(x + .35 + arrow.userData.w/2, LINE_Y + .02, .012); world.add(arrow);
+  total = x + 2.6;
+  const W = total + 70, wallH = 16;
+  wall.geometry.dispose(); wall.geometry = new THREE.PlaneGeometry(W, wallH); wall.position.set(total/2, -1, 0);
+  TONED.map.repeat.set(W/3, wallH/3); TONED.bump.repeat.copy(TONED.map.repeat);
+  layoutCamera(); renderStrip();
+}
+function yearMark(text, x){
+  const t = handText(text, 1.15, {chalk:true}); t.position.set(x + t.userData.w/2 - .05, LINE_Y + 1.12, .012); world.add(t);
+  // hatching under the year, the way you'd underline a heading in a sketchbook
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d'), r = rng(text.length + +text);
+  g.strokeStyle = `rgba(${GRAPHITE},.5)`; g.lineWidth = 2.2; g.lineCap = 'round';
+  for(let i=0;i<34;i++){ const x0 = 10 + i*14 + (r()-.5)*3; g.beginPath(); g.moveTo(x0, 54); g.lineTo(x0 + 18, 10 + r()*6); g.stroke(); }
+  const h = new THREE.Mesh(new THREE.PlaneGeometry(t.userData.w*.85, .12), new THREE.MeshBasicMaterial({map:canvasTex(c), transparent:true, depthWrite:false}));
+  h.userData.own = 'map'; h.position.set(x + t.userData.w/2 - .05, LINE_Y + .58, .011); world.add(h);
+}
+
+// ---------- cameras ----------
+const view = {dist:10, halfW:5, min:0, max:0, cy:0};
+const S = {level:1, month:null, piece:null, filter:'all', cx:0, cxT:0, par:{x:0,y:0}, hoverMonth:null, hover:null, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches};
+const tanH = () => Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+const stripH = () => $('strip').offsetHeight + 30;
+const FULL_BOT = TOP - PER_COL*(.9 + TAG_H + ROW_GAP) - .2, MIN_BOT = TOP - 1.7;
+// frame the wall from the year lettering down to botY, inside the band the HUD leaves free
+function fit(botY){
+  const tan = tanH(), topY = LINE_Y + 1.9;
+  const hud = Math.min(.4, stripH()/innerHeight), top = Math.min(.3, ($('top').getBoundingClientRect().bottom + 12)/innerHeight);
+  let span = (topY - botY)/(1 - hud - top);
+  span = Math.max(span, 2*2.7/camera.aspect); // a tall phone still shows ~5.4 units across (two or three months), not one sketch
+  // centre the wall content in the band between the title cards and the bottom strip
+  view.dist = span/2/tan; view.cy = (topY + botY)/2 - (hud - top)*span/2;
+  view.halfW = view.dist*tan*camera.aspect;
+  const leftEdge = camera.aspect < 1 ? .9 : -.8; // where the screen's left edge sits at the start: phones begin right at the first month
+  view.min = view.halfW + leftEdge; view.max = total - view.halfW + Math.min(.6, view.halfW*.2);
+  if(view.min > view.max) view.min = view.max = total/2;
+}
+// the closest zoom at which every month on screen fits top to bottom (tried from closest to widest, so it can't oscillate)
+function needBottom(x){
+  for(let b = MIN_BOT; b > FULL_BOT; b -= .25){
+    fit(b); const hw = view.halfW, cx = clamp(x, view.min, view.max);
+    const low = Math.min(MIN_BOT, ...months.filter(m => m.n && m.end > cx - hw && m.start < cx + hw).map(m => m.low - .3));
+    if(low >= b) return b;
+  }
+  return FULL_BOT;
+}
+function layoutCamera(){
+  view.bot = needBottom(S.cx || 0); fit(view.bot);
+  S.cxT = clamp(S.cxT || view.min, view.min, view.max); if(!S.cx) S.cx = S.cxT;
+}
+const D2 = 6.2, SZ = .9;
+const cam2 = {x:0, y:.5};
+function showcase(){
+  items.forEach(it => it.show = null);
+  if(!S.month) return;
+  const m = months.find(m => m.k===S.month); cam2.x = (m.start + m.end)/2; cam2.y = .5;
+  const L = items.filter(it => it.mk===S.month && inCat(it.p));
+  const panel = $('mpanel').getBoundingClientRect(), wide = innerWidth >= 900;
+  const band = wide ? {l:panel.right + 36, r:innerWidth - 36, t:104, b:innerHeight - stripH() - 24}
+                    : {l:16, r:innerWidth - 16, t:Math.max(110, $('top').getBoundingClientRect().bottom + 16), b:panel.top - 18};
+  const tan = tanH(), hh = (D2 - SZ)*tan, hw = hh*camera.aspect;
+  const wx = px => cam2.x + (px/innerWidth*2 - 1)*hw, wy = py => cam2.y - (py/innerHeight*2 - 1)*hh;
+  const X0 = wx(band.l), X1 = wx(band.r), Y0 = wy(band.t), Y1 = wy(band.b), BW = X1-X0, BH = Y0-Y1, gap = Math.min(BW,BH)*.05;
+  if(!L.length || BW <= 0 || BH <= 0) return;
+  let best = null;
+  for(let c=1;c<=L.length;c++){ const rows = Math.ceil(L.length/c), cw = (BW - gap*(c-1))/c, ch = (BH - gap*(rows-1) - rows*TAG_H*1.6)/rows; if(ch <= 0) continue;
+    const area = L.reduce((s,it) => { const a = it.w/it.h, h = Math.min(ch, cw/a); return s + h*h*a; }, 0); if(!best || area > best.area) best = {c, rows, cw, ch, area}; }
+  if(!best) return;
+  L.forEach((it,i) => {
+    const r = Math.floor(i/best.c), inRow = Math.min(best.c, L.length - r*best.c), ci = i - r*best.c;
+    const rowW = inRow*best.cw + (inRow-1)*gap, x = X0 + (BW - rowW)/2 + ci*(best.cw+gap) + best.cw/2;
+    const y = Y0 - r*(best.ch + gap + TAG_H*1.6) - best.ch/2;
+    it.show = {x, y, s:Math.min(best.ch/it.h, best.cw/it.w)};
+  });
+}
+
+// ---------- activity grid ----------
+const DAY = 864e5;
+const toDay = s => Date.UTC(+s.slice(0,4), +s.slice(5,7)-1, +s.slice(8,10));
+const daysIn = k => new Date(Date.UTC(+k.slice(0,4), +k.slice(5,7), 0)).getUTCDate();
+const keyOf = t => { const d = new Date(t); return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`; };
+const heat = {t0:0, cols:0, c:11};
+const colOf = t => Math.floor((t - heat.t0)/DAY/7);
+const inCat = () => true; // categories switched off for now; data keeps p.cat so they can come back
+function renderStrip(){
+  if(!months.length) return;
+  const first = toDay(months[0].k+'-01'), lk = months[months.length-1].k, lastD = toDay(lk+'-'+daysIn(lk));
+  heat.t0 = first - new Date(first).getUTCDay()*DAY; heat.cols = colOf(lastD) + 1;
+  heat.c = clamp(Math.floor((Math.min(820, innerWidth-32) - 34)/heat.cols) - 2, 8, 13);
+  $('track').style.setProperty('--c', heat.c+'px');
+  const counts = {}; PIECES.forEach(p => { if(inCat(p)){ const t = toDay(p.date); counts[t] = (counts[t]||0) + 1; } });
+  let html = '';
+  for(let c=0;c<heat.cols;c++) for(let r=0;r<7;r++){
+    const t = heat.t0 + (c*7+r)*DAY, n = counts[t] || 0;
+    if(t < first || t > lastD){ html += '<i class="out"></i>'; continue; }
+    const d = new Date(t).toLocaleDateString('en',{day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+    html += `<i data-t="${t}" class="${n ? 'l'+Math.min(3,n) : ''}" title="${n || 'No'} sketch${n===1?'':'es'} · ${d}"></i>`;
+  }
+  $('heat').innerHTML = html;
+  const step = heat.c + 2;
+  $('heatMonths').innerHTML = months.map((m,i) => { const col = colOf(toDay(m.k+'-01')), yr = m.k.endsWith('-01') || i===0;
+    return `<span data-k="${m.k}" class="${yr?'y':''}" style="left:${Math.max(0,col)*step}px">${yr ? m.k.slice(0,4) : MON[+m.k.slice(5,7)-1]}</span>`; }).join('');
+  const days = Object.keys(counts).map(Number).sort((a,b) => a-b), n = days.reduce((s,t) => s + counts[t], 0);
+  let best = 0, run = 0; days.forEach((t,i) => { run = i && t - days[i-1] === DAY ? run+1 : 1; best = Math.max(best, run); });
+  const byM = {}; days.forEach(t => { const k = keyOf(t); byM[k] = (byM[k]||0) + counts[t]; });
+  const busy = Object.entries(byM).sort((a,b) => b[1]-a[1])[0], yr = lk.slice(0,4);
+  const thisYear = days.filter(t => keyOf(t).startsWith(yr)).reduce((s,t) => s + counts[t], 0);
+  $('stats').innerHTML = `<span><b>${n}</b> sketches</span><span><b>${thisYear}</b> in ${yr}</span><span>longest streak <b>${best}</b> days</span>` + (busy ? `<span>busiest <b>${fmt(busy[0])}</b></span>` : '');
+}
+$('heat').addEventListener('click', e => { const i = e.target.closest('i[data-t]'); if(!i) return; const k = keyOf(+i.dataset.t), m = months.find(m => m.k===k);
+  if(m && m.n) go(k); else { closePops(); if(m) S.cxT = clamp((m.start+m.end)/2, view.min, view.max); } });
+$('heatMonths').addEventListener('click', e => { const s = e.target.closest('span'); if(s){ const m = months.find(m => m.k===s.dataset.k); if(m && m.n) go(m.k); else toast(`Nothing drawn in ${fmt(s.dataset.k)}.`); } });
+
+// ---------- level 2 card ----------
+function monthPanel(){
+  const k = S.month, all = items.filter(it => it.mk===k).map(it => it.p), vis = all.filter(inCat);
+  $('mCode').textContent = `page ${k.replace('-','.')}`;
+  $('mName').textContent = MONTH[+k.slice(5,7)-1].toLowerCase(); $('mYear').textContent = k.slice(0,4);
+  $('mCount').innerHTML = `<b>${vis.length}</b> ${vis.length===1 ? 'sketch' : 'sketches'}`;
+  const startDow = new Date(toDay(k+'-01')).getUTCDay(), dn = daysIn(k), byDay = {};
+  vis.forEach(p => { const d = +p.date.slice(8,10); (byDay[d] ||= []).push(p); });
+  let cal = ['s','m','t','w','t','f','s'].map(d => `<span>${d}</span>`).join('') + '<i></i>'.repeat(startDow);
+  for(let d=1; d<=dn; d++) cal += byDay[d] ? `<i class="on" data-d="${d}" title="${byDay[d].map(p=>p.title).join(', ')}">${d}</i>` : `<i>${d}</i>`;
+  $('mCal').innerHTML = cal; $('mCal').onclick = e => { const i = e.target.closest('i.on'); if(i) openPiece(byDay[+i.dataset.d][0]); };
+  const sorted = [...vis].sort((a,b) => a.date.localeCompare(b.date));
+  $('mRange').innerHTML = sorted.length ? `First: <b>${fmtLong(sorted[0].date)}</b><br>Last: <b>${fmtLong(sorted[sorted.length-1].date)}</b>` : 'Nothing drawn this month.';
+  const L = months.filter(m => m.n), i = L.findIndex(m => m.k===k), pv = L[i-1], nx = L[i+1];
+  $('mPrev').textContent = pv ? `‹ ${MON[+pv.k.slice(5,7)-1]} ${pv.k.slice(2,4)}` : '‹'; $('mPrev').disabled = !pv; $('mPrev').onclick = () => pv && go(pv.k);
+  $('mNext').textContent = nx ? `${MON[+nx.k.slice(5,7)-1]} ${nx.k.slice(2,4)} ›` : '›'; $('mNext').disabled = !nx; $('mNext').onclick = () => nx && go(nx.k);
+}
+$('mBack').onclick = () => go('');
+
+// ---------- level 3 viewer ----------
+const Z = {s:1, x:0, y:0, w:0, h:0};
+function fitImg(){
+  const st = $('vStage').getBoundingClientRect(), p = S.piece, pad = innerWidth < 900 ? 24 : 64;
+  const s = Math.min((st.width - pad*2)/p.aspect, st.height - pad*2); Z.w = s*p.aspect; Z.h = s;
+  const img = $('vImg'); img.style.width = Z.w+'px'; img.style.height = Z.h+'px'; applyZ();
+}
+function applyZ(){ Z.s = clamp(Z.s, 1, 8); if(Z.s === 1){ Z.x = Z.y = 0; }
+  const st = $('vStage').getBoundingClientRect(), mx = Math.max(0, (Z.w*Z.s - st.width)/2 + 40), my = Math.max(0, (Z.h*Z.s - st.height)/2 + 40);
+  Z.x = clamp(Z.x, -mx, mx); Z.y = clamp(Z.y, -my, my);
+  $('vImg').style.transform = `translate(calc(-50% + ${Z.x}px), calc(-50% + ${Z.y}px)) scale(${Z.s})`; $('vStage').classList.toggle('zoomed', Z.s > 1); }
+function zoomAt(f, cx, cy){ const st = $('vStage').getBoundingClientRect(), ox = cx - st.left - st.width/2, oy = cy - st.top - st.height/2, s2 = clamp(Z.s*f, 1, 8);
+  Z.x = ox - (ox - Z.x)*(s2/Z.s); Z.y = oy - (oy - Z.y)*(s2/Z.s); Z.s = s2; applyZ(); }
+function monthList(){ return items.filter(it => it.mk===S.month && inCat(it.p)).map(it => it.p).sort((a,b) => a.date.localeCompare(b.date)); }
+function viewerFill(){
+  const p = S.piece, L = monthList(), i = L.indexOf(p);
+  if(!p.url) p.url = p.src.toDataURL('image/jpeg', .92);
+  $('vImg').src = p.url; $('vImg').alt = p.title;
+  $('vCode').textContent = `no. ${String(indexOf.get(p)).padStart(3,'0')}`;
+  $('vTitle').textContent = p.title.toLowerCase(); $('vDate').textContent = fmtLong(p.date); $('vNote').textContent = p.medium || '—';
+  $('vPos').innerHTML = `<b>${i+1}</b> of <b>${L.length}</b> in ${MONTH[+S.month.slice(5,7)-1]} ${S.month.slice(0,4)}`;
+  Z.s = 1; fitImg();
+}
+function stepPiece(d){ const L = monthList(); if(!L.length) return; const i = L.indexOf(S.piece); openPiece(L[(i + d + L.length) % L.length]); }
+const pieceHash = p => `${monthKey(p.date)}-p${String(indexOf.get(p)).padStart(3,'0')}`;
+function openPiece(p){ go(pieceHash(p)); }
+$('vPrev').onclick = $('vPrev2').onclick = () => stepPiece(-1);
+$('vNext').onclick = $('vNext2').onclick = () => stepPiece(1);
+$('vClose').onclick = () => go(S.month);
+$('zIn').onclick = () => { const r = $('vStage').getBoundingClientRect(); zoomAt(1.5, r.left + r.width/2, r.top + r.height/2); };
+$('zOut').onclick = () => { const r = $('vStage').getBoundingClientRect(); zoomAt(1/1.5, r.left + r.width/2, r.top + r.height/2); };
+$('zFit').onclick = () => { Z.s = 1; applyZ(); };
+$('vStage').addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY*.0018), e.clientX, e.clientY); }, {passive:false});
+$('vStage').addEventListener('dblclick', e => { if(e.target.closest('button')) return; if(Z.s > 1){ Z.s = 1; applyZ(); } else zoomAt(2.6, e.clientX, e.clientY); });
+const ptrs = new Map(); let pinch = null, panFrom = null;
+$('vStage').addEventListener('pointerdown', e => { if(e.target.closest('button')) return; $('vStage').setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(ptrs.size === 2){ const [a,b] = [...ptrs.values()]; pinch = {d:Math.hypot(a.x-b.x, a.y-b.y), s:Z.s}; } else panFrom = {x:e.clientX - Z.x, y:e.clientY - Z.y, sx:e.clientX}; });
+$('vStage').addEventListener('pointermove', e => { if(!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(pinch && ptrs.size === 2){ const [a,b] = [...ptrs.values()]; const d = Math.hypot(a.x-b.x, a.y-b.y); zoomAt(pinch.s*d/pinch.d/Z.s, (a.x+b.x)/2, (a.y+b.y)/2); }
+  else if(panFrom && Z.s > 1){ Z.x = e.clientX - panFrom.x; Z.y = e.clientY - panFrom.y; applyZ(); } });
+$('vStage').addEventListener('pointerup', e => { ptrs.delete(e.pointerId); if(ptrs.size < 2) pinch = null;
+  if(panFrom && Z.s === 1 && Math.abs(e.clientX - panFrom.sx) > 60) stepPiece(e.clientX < panFrom.sx ? 1 : -1); // swipe when not zoomed
+  if(!ptrs.size) panFrom = null; });
+
+// ---------- routing: #2026-03 opens a month, #2026-03-p004 opens a sketch ----------
+function go(hash){ closePops(); if(('#'+hash) === location.hash || (!hash && !location.hash)) route(); else location.hash = hash; }
+function route(){
+  const h = location.hash.slice(1), mp = h.match(/^(\d{4}-\d{2})-p(\d{3,})$/), mm = h.match(/^(\d{4}-\d{2})$/);
+  if(mp){ const p = byDate()[+mp[2]-1]; if(p && monthKey(p.date)===mp[1]){ S.month = mp[1]; S.piece = p; S.level = 3; } else return go(''); }
+  else if(mm && months.some(m => m.k===mm[1] && m.n)){ S.month = mm[1]; S.piece = null; S.level = 2; }
+  else { S.month = null; S.piece = null; S.level = 1; }
+  $('mpanel').hidden = S.level < 2; $('years').hidden = S.level > 1;
+  $('hint').textContent = S.level===1 ? 'Scroll to walk the timeline. Click a month to open it.' : S.level===2 ? 'Click a sketch to open it. Esc goes back.' : 'Scroll to zoom, drag to look around. Esc goes back.';
+  if(S.level >= 2){ monthPanel(); requestAnimationFrame(showcase); const m = months.find(m => m.k===S.month); S.cxT = clamp((m.start+m.end)/2, view.min, view.max); }
+  else showcase();
+  const v = $('viewer');
+  if(S.level===3){ const opening = v.hidden; v.hidden = false; viewerFill();
+    if(opening && !S.reduce){ v.animate([{opacity:0},{opacity:1}], {duration:220, easing:'ease-out'}); $('vImg').animate([{opacity:0, scale:'.96'},{opacity:1, scale:'1'}], {duration:320, easing:'cubic-bezier(.2,.7,.2,1)'}); }
+    $('vClose').focus({preventScroll:true}); }
+  else if(!v.hidden) v.hidden = true;
+}
+addEventListener('hashchange', route);
+
+// ---------- popovers + UI ----------
+const POPS = {bActivity:'popActivity', bAbout:'popAbout', bProto:'popProto'};
+function closePops(except){ Object.entries(POPS).forEach(([b,p]) => { if(b!==except){ $(p).hidden = true; $(b).setAttribute('aria-pressed', false); } }); }
+Object.entries(POPS).forEach(([b,p]) => $(b).onclick = () => { const open = $(p).hidden; closePops(b); $(p).hidden = !open; $(b).setAttribute('aria-pressed', open); if(open && p==='popActivity') renderStrip(); });
+function renderFilters(){} // category filter removed for now
+function renderYears(){ const ys = [...new Set(months.map(m => m.k.slice(0,4)))];
+  $('years').innerHTML = ys.map(y => `<button data-y="${y}">${y}</button>`).join('');
+  $('years').onclick = e => { const b = e.target.closest('button'); if(!b) return; const m = months.find(m => m.k.startsWith(b.dataset.y)); S.cxT = clamp(m.start + view.halfW - 2.4, view.min, view.max); }; }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true, 3200); }
+$('rm').onclick = () => { S.reduce = !S.reduce; $('rm').setAttribute('aria-pressed', S.reduce); };
+$('rm').setAttribute('aria-pressed', S.reduce);
+new ResizeObserver(() => { document.documentElement.style.setProperty('--strip-h', $('strip').offsetHeight + 'px'); layoutCamera(); if(S.level>=2) showcase(); }).observe($('strip'));
+
+// ---------- 3D input ----------
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), wallPlane = new THREE.Plane(new V3(0,0,1), 0), wp = new V3();
+const setRay = (x,y) => { ndc.set(x/innerWidth*2-1, -(y/innerHeight)*2+1); ray.setFromCamera(ndc, camera); };
+function pick(){
+  const hit = ray.intersectObjects(meshes)[0];
+  if(S.level===1){ if(hit) return {month:items.find(it => it.m===hit.object).mk};
+    if(ray.ray.intersectPlane(wallPlane, wp) && wp.y > LINE_Y - .3 && wp.y < LINE_Y + .6){ const m = months.find(m => wp.x >= m.start - .05 && wp.x < m.end && m.n); if(m) return {month:m.k}; }
+    return null; }
+  if(S.level===2 && hit){ const it = items.find(it => it.m===hit.object); if(it.show) return {piece:it}; }
+  return null;
+}
+let down = null;
+canvas.addEventListener('pointerdown', e => { down = {x:e.clientX, lx:e.clientX, moved:0, dx:0}; canvas.setPointerCapture(e.pointerId); closePops(); });
+canvas.addEventListener('pointermove', e => {
+  if(e.pointerType==='mouse'){ S.par.x = e.clientX/innerWidth*2-1; S.par.y = e.clientY/innerHeight*2-1; }
+  if(!down){ setRay(e.clientX, e.clientY); const p = pick(); S.hoverMonth = p && p.month || null; S.hover = p && p.piece || null; canvas.style.cursor = p ? 'pointer' : (S.level===1 ? 'grab' : 'default'); return; }
+  const dx = e.clientX - down.lx; down.lx = e.clientX; down.moved += Math.abs(dx); down.dx += dx;
+  if(S.level===1 && down.moved > 6){ canvas.classList.add('dragging'); S.cxT = clamp(S.cxT - dx*(2*view.halfW/innerWidth), view.min, view.max); if(S.reduce) S.cx = S.cxT; }
+});
+canvas.addEventListener('pointerup', e => {
+  canvas.classList.remove('dragging'); const d = down; down = null; if(!d) return;
+  if(S.level===2 && Math.abs(d.dx) > 90){ const L = months.filter(m => m.n), i = L.findIndex(m => m.k===S.month), t = L[i + (d.dx < 0 ? 1 : -1)]; if(t) go(t.k); return; }
+  if(d.moved >= 6) return;
+  setRay(e.clientX, e.clientY); const p = pick();
+  if(p && p.month) go(p.month); else if(p && p.piece) openPiece(p.piece.p); else if(S.level===2) go('');
+});
+canvas.addEventListener('pointercancel', () => { down = null; canvas.classList.remove('dragging'); });
+canvas.addEventListener('wheel', e => { e.preventDefault(); if(S.level!==1) return; const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; S.cxT = clamp(S.cxT + d*.008, view.min, view.max); }, {passive:false});
+addEventListener('keydown', e => {
+  if(/^(SELECT|INPUT)$/.test(e.target.tagName)) return;
+  if(e.key==='Escape'){ if(!Object.values(POPS).every(p => $(p).hidden)) return closePops(); if(S.level===3) return go(S.month); if(S.level===2) return go(''); return; }
+  const d = e.key==='ArrowRight' ? 1 : e.key==='ArrowLeft' ? -1 : 0;
+  if(S.level===3){ if(d){ e.preventDefault(); stepPiece(d); } if(e.key==='+'||e.key==='=') $('zIn').click(); if(e.key==='-') $('zOut').click(); if(e.key==='0') $('zFit').click(); return; }
+  if(S.level===2 && d){ e.preventDefault(); (d>0 ? $('mNext') : $('mPrev')).click(); return; }
+  if(S.level===1 && d){ e.preventDefault(); S.cxT = clamp(S.cxT + d*view.halfW*.6, view.min, view.max); }
+});
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); layoutCamera(); if(S.level>=2) showcase(); if(S.level===3) fitImg(); });
+
+// ---------- adding art (prototype only) ----------
+function rebuild(focusP){ build(); renderFilters(); renderYears(); if(focusP) openPiece(focusP); else route(); }
+$('file').addEventListener('change', e => {
+  const files = [...e.target.files]; e.target.value = ''; let done = 0, last = null;
+  const finish = () => { if(++done === files.length) rebuild(last); };
+  files.forEach(file => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 2048/Math.max(img.naturalWidth,img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth*k); c.height = Math.round(img.naturalHeight*k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
+      const d = new Date(file.lastModified || Date.now());
+      const p = {title:file.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' '), date:d.toISOString().slice(0,10), medium:'Your upload', seed:Math.floor(Math.random()*1e6), cat:'studies'};
+      addPiece(p,c); PIECES.push(p); last = p; finish();
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast(`Couldn't open ${file.name}. Try a JPG, PNG or WebP.`); finish(); };
+    img.src = url;
+  });
+});
+$('stress').onclick = () => {
+  toast('Drawing 30 test sketches…');
+  setTimeout(() => {
+    const kinds = ['head','gesture','hand','boxes','still','eye'], names = {head:'Head study',gesture:'Gesture',hand:'Hand',boxes:'Boxes',still:'Still life',eye:'Eyes'};
+    for(let i=0;i<30;i++){
+      const kind = kinds[Math.floor(Math.random()*kinds.length)], d = new Date(2025,0,1+Math.floor(Math.random()*690));
+      const p = {title:`${names[kind]} #${PIECES.length+1}`, date:d.toISOString().slice(0,10), medium:'Test sketch', kind, orient:Math.random()<.5?'l':'p', seed:Math.floor(Math.random()*1e6)};
+      p.cat = catOf(kind); addPiece(p, makeSketch(p)); PIECES.push(p);
+    }
+    go(''); rebuild(null); toast(`${PIECES.length} sketches now.`);
+  }, 30);
+};
+
+// ---------- loop ----------
+const camPos = new V3(), look = new V3(), dPos = new V3(), dLook = new V3();
+let last = performance.now(), first = true;
+function frame(now){
+  const T = now/1000, dt = Math.min(.05, (now-last)/1000); last = now;
+  const rm = S.reduce, k = (rm || first) ? 1 : 1-Math.exp(-dt*3.6), kI = rm ? 1 : 1-Math.exp(-dt*5), kR = rm ? 1 : 1-Math.exp(-dt*9);
+  S.cx += (S.cxT - S.cx)*k;
+  if(S.level === 1 && months.length){ const want = needBottom(S.cxT); view.bot += (want - view.bot)*(rm ? 1 : 1-Math.exp(-dt*2.2)); fit(view.bot); S.cxT = clamp(S.cxT, view.min, view.max); }
+  if(S.level >= 2){ dPos.set(cam2.x, cam2.y, D2); dLook.set(cam2.x, cam2.y, 0); }
+  else { const m = rm ? 0 : 1; dPos.set(S.cx + S.par.x*.2*m, view.cy - S.par.y*.12*m, view.dist); dLook.set(S.cx, view.cy, 0); }
+  camPos.lerp(dPos, k); look.lerp(dLook, k);
+  camera.position.copy(camPos); camera.lookAt(look);
+  sun.target.position.copy(look); sun.position.set(look.x - 4, look.y + 6, 8);
+
+  // red loop around the month you point at, or the one that's open
+  months.forEach(m => { const on = S.hoverMonth===m.k || S.month===m.k ? 1 : 0; m.ring.material.opacity += (on - m.ring.material.opacity)*kR; });
+
+  const lvl2 = S.level >= 2;
+  items.forEach(it => {
+    const inShow = !!it.show;
+    it.sh += ((inShow ? 1 : 0) - it.sh)*kI;
+    const dimT = lvl2 ? (inShow ? 0 : 1) : (inCat(it.p) ? 0 : 1);
+    it.dim += (dimT - it.dim)*kI;
+    it.lift += ((S.hover===it ? 1 : 0) - it.lift)*kI;
+    const e = ease(clamp01(it.sh)), w = it.wall, s = it.show || it.last || {x:w.x, y:w.y, s:1};
+    if(it.show) it.last = it.show;
+    it.g.position.set(w.x + (s.x - w.x)*e, w.y + (s.y - w.y)*e, .03 + (SZ - .03)*e + Math.sin(e*Math.PI)*.6 + it.lift*.08);
+    it.g.scale.setScalar(1 + (s.s - 1)*e);
+    it.g.rotation.z = w.r*(1 - e);
+    const b = 1 - .55*it.dim; it.p.mat.color.setRGB(b, b, b*.99); it.p.mat.opacity = 1;
+  });
+  if(S.level===2 && S.hover && S.hover.show){ const it = S.hover, sc = it.g.scale.x; setBrackets('p'+indexOf.get(it.p), it.g.position.x, it.g.position.y, it.g.position.z + .02, it.w*sc + .14, it.h*sc + .14); }
+  else if(S.level===1 && S.hoverMonth){ const m = months.find(m => m.k===S.hoverMonth); setBrackets('m'+m.k, (m.start+m.end)/2, (LINE_Y + .62 + m.low - .05)/2, .2, m.end - m.start + .1, LINE_Y + .62 - m.low + .1); }
+  else setBrackets('');
+  renderer.render(scene, camera);
+  first = false;
+  requestAnimationFrame(frame);
+}
+renderer.setSize(innerWidth, innerHeight, false);
+Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 1500))])
+  .then(() => { build(); renderFilters(); renderYears(); route(); requestAnimationFrame(frame); });
+})();
+</script>
