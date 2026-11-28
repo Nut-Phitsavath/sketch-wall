@@ -32,7 +32,12 @@ async function boot() {
   const go = (r: Route) => {
     closePops();
     const h = toHash(r);
-    if (h === location.hash || (!h && !location.hash)) route(); else location.hash = h;
+    // stepping sketch→sketch or month→month replaces history, so Back always goes up a level (spec §6)
+    const sideways = r.level === current.level && r.level > 1
+      && (r.level === 2 || (r.level === 3 && current.level === 3 && r.month === current.month));
+    if (h === location.hash || (!h && !location.hash)) route();
+    else if (sideways) { history.replaceState(null, '', h); route(); }
+    else location.hash = h;
   };
   const scene = createScene($('stage') as HTMLCanvasElement, manifest, {
     go,
@@ -89,6 +94,8 @@ async function boot() {
       const list = months.find(m => m.k === r.month)!.sketches, s = list.find(x => x.id === r.id)!;
       viewer.show(s, list, r.month, nums.get(s.id)!);
     } else if (viewer.open) viewer.hide();
+    // the viewer is modal: everything behind it leaves the tab order
+    for (const id of ['stage', 'top', 'mpanel', 'strip', 'popActivity', 'popAbout']) $(id).inert = r.level === 3;
     if (leavingViewer && r.level === 2) $('mBack').focus({ preventScroll: true });
   }
   addEventListener('hashchange', route);
@@ -107,6 +114,11 @@ async function boot() {
     if (current.level === 3) {
       if (d) { e.preventDefault(); viewer.step(d); }
       viewer.zoomKey(e.key);
+      return;
+    }
+    if (e.key === 'Enter' && current.level === 1 && (e.target === document.body || e.target === $('stage'))) {
+      const k = scene.centreMonth();
+      if (k) go({ level: 2, month: k });
       return;
     }
     if (!d) return;

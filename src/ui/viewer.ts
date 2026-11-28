@@ -69,6 +69,14 @@ export function createViewer(go: (r: Route) => void, reduce: () => boolean) {
   stage.addEventListener('pointerup', up);
   stage.addEventListener('pointercancel', up);
   addEventListener('resize', () => { if (!v.hidden) fitImg(); });
+  // keep Tab cycling inside the dialog (the page behind is inert, but Tab could still leave the document)
+  v.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const f = [...v.querySelectorAll<HTMLElement>('button:not([disabled])')];
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
 
   return {
     get open() { return !v.hidden; },

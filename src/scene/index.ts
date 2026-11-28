@@ -16,6 +16,8 @@ export interface Scene {
   setReducedMotion(on: boolean): void;
   step(dir: 1 | -1): void;
   jumpToYear(y: string): void;
+  /** The month with sketches closest to the middle of the screen (Enter opens it). */
+  centreMonth(): string | null;
   /** Where a month name or sketch currently is on screen (test hook and focus helpers). */
   screenOf(t: { month?: string; id?: string }): { x: number; y: number } | null;
 }
@@ -236,6 +238,10 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
     jumpToYear(y) {
       const b = blocks.find(m => m.k.startsWith(y));
       if (b) S.cxT = clamp(b.start + view.halfW - 2.4, view.min, view.max);
+    },
+    centreMonth() {
+      const dist = (b: { start: number; end: number }) => Math.abs((b.start + b.end) / 2 - S.cx);
+      return blocks.filter(b => b.n).sort((a, b) => dist(a) - dist(b))[0]?.k ?? null;
     },
     screenOf(t) {
       if (t.id) {

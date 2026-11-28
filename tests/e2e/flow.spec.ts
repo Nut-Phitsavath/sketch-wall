@@ -55,6 +55,42 @@ test('walks timeline → month → sketch and back', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('back from a sketch goes to the month, however many sketches were stepped through', async ({ page }) => {
+  await ready(page);
+  await page.goto(`/#2026-03-${march[0].id}`);
+  await expect(page.locator('#viewer')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(new RegExp(`#2026-03-${march[2].id}$`));
+  await page.goBack();
+  await expect(page).toHaveURL(/#$|\/$/);
+});
+
+test('month to month replaces history too', async ({ page }) => {
+  await ready(page);
+  await page.goto('/#2026-03');
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/#2026-04$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#$|\/$/);
+});
+
+test('Enter opens the month nearest the middle of the screen', async ({ page }) => {
+  await ready(page);
+  await page.locator('#stage').focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\d{4}-\d{2}$/);
+  await expect(page.locator('#mpanel')).toBeVisible();
+});
+
+test('focus stays inside the open viewer', async ({ page }) => {
+  await ready(page, `/#2026-03-${march[0].id}`);
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => !!document.activeElement?.closest('#viewer'))).toBe(true);
+  }
+});
+
 test('a shared sketch link opens straight on the sketch', async ({ page }) => {
   await ready(page, `/#2026-03-${march[2].id}`);
   await expect(page.locator('#viewer')).toBeVisible();
