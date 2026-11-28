@@ -13,23 +13,26 @@ A public site that hangs every sketch on a 3D wall in the order it was drawn. St
 - `.github/workflows/sync-deploy.yml`: `*/15` cron + manual "Run workflow" + push to `main`. Deploys only when Drive changed (or on push/manual). Commits `public/manifest.json` after a successful deploy.
 
 ## Decisions already made (don't reopen without the owner)
-- Look: "sketchbook" (grey toned paper, graphite, one blue + one red pencil, masking tape). Fonts Nanum Pen Script + Kalam. No dark mode.
+- Look: "Museum green" (owner picked it 2026-11-28 from a comparison artifact, replacing the old "sketchbook" look): sage painted wall `#3e4d42`, thin gilt timeline/ticks/year labels `#d8b56a`, sketches hung straight in thin gilt frames with cream mats (no tape, no curl), cream "museum label" cards (`#f1ece0`, ink `#1f2620`, bronze accent `#7a5a1e`). Fonts Libre Caslon Text (headings, wall month names in spaced caps) + DM Mono (dates, UI). No dark mode. The spec's sketchbook look is superseded on colour/fonts only; layout rules still hold.
 - Never: screen-distortion effects (scanlines, RGB split, vignette), paper flutter/wobble, spotlight/neon/cyberpunk, categories.
 - Owner removed: title card, About, reduce-motion button. Reduced motion follows the OS setting only.
-- Wall: 3 sketches per column (was 5) so art reads bigger; small blue year labels above the first month (no big headings).
+- Wall: 3 sketches per column (was 5) so art reads bigger; small gold year labels above the first month (no big headings).
 - Hover a wall sketch → grows 2.5× in place with the full image; click opens it. Touch: first tap peeks, second opens.
-- Activity: one slim full-width bottom bar (stats left, stretched day grid right). Owner finds it still a bit awkward. Parked idea: draw activity as pencil ticks on the timeline itself and drop the bar.
+- Activity: full-width darker green band flush to the bottom (stats left, day grid right; stacked below 900px). Grid always spans at least the past year and stretches to fill the width. Only days with sketches are drawn (gold, brighter for more); empty days are hidden at the owner's request. Parked idea: activity as ticks on the timeline itself.
 - Dates: file name starting `YYYY-MM-DD` wins → else photo "date taken" (Drive `imageMediaMetadata.time`) → else upload day. Camera names (`IMG_…`, `PXL_…`) show "untitled". No renaming needed. Owner asked "why not upload day only"; recommendation given to keep the current order; not changed.
 - Hosting: Cloudflare Pages **Direct Upload** project (not Git-connected; the Action uploads the site with images). No Vercel, no R2, nothing needing a card. Images never go in git.
 - Repo is public (unlimited Actions minutes). Secrets: `GDRIVE_KEY`, `DRIVE_FOLDER_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; optional variable `PAGES_PROJECT`.
 
 ## Working here
 - Branches: `main` is live (pushes deploy). Owner commits and pushes; only commit when asked, never push.
+- Owner wants a one-line git history: `pull.rebase true` is set. The Action commits `public/manifest.json` to `main` after deploys, so pull (rebase) before pushing; never create merge commits on `main`.
 - Tests: `npm test` (vitest, unit), `npm run e2e` (Playwright on installed Chrome, desktop + phone). `npx tsc -p .` for types.
 - Dev: `npm run fixture` (≈40 fake sketches into git-ignored `fixture-public/`) then `npm run dev`. Vite refuses a second server while an old one runs; e2e servers use `--bypass-lock`. Stray servers must be stopped by the owner (`Stop-Process -Id <pid>`).
 - Check UI at phone (390), tablet (820) and desktop (1440) before calling it done.
 
-## Status (2026-11-28)
-- Live on `*.pages.dev`. First real sync skipped the owner's two photos (HEIC renamed to .jpg). HEIC support + clearer skip reasons + JWT auth were added afterwards; confirm the next Action run shows the sketches.
-- Known small issues (deferred): a peeked sketch near the bottom can slide under the activity bar; a failed texture load stays blank until reload; no message if the page can't load the manifest/WebGL; trailing `#` after returning to the timeline; activity grid jumps to newest week on phone resize; OS reduced-motion change needs a reload; the month card's aria-live re-reads all calendar days.
-- Possible next: Activity redesign (timeline ticks), the small issues above.
+## Status (2026-11-29)
+- Live on `sketch-wall.pages.dev` with the owner's real sketches (HEIC works). Museum green look deployed.
+- Full-size hover image decodes off the main thread (`ImageBitmapLoader`, flipY); not yet checked on iPhone Safari that it shows the right way up.
+- Fixed 2026-11-29: page shows a message if the manifest/WebGL fails; failed wall textures retry after 15 s; activity grid keeps its scroll on resize.
+- Known small issues (deferred): a peeked sketch near the bottom can slide under the activity bar; trailing `#` after returning to the timeline; OS reduced-motion change needs a reload; the month card's aria-live re-reads all calendar days.
+- Possible next: Activity as timeline ticks, the small issues above.

@@ -59,7 +59,10 @@ export function updateTextures(pieces: Piece[], camX: number, halfW: number, for
       loader.load(it.s.wall, t => {
         t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
         it.tex = t; it.loading = false; if (!it.hi) { it.mat.map = t; it.mat.needsUpdate = true; }
-      }, undefined, () => console.warn(`could not load ${it.s.wall}`)); // stays "loading" so a missing file isn't retried every frame
+      }, undefined, () => {
+        console.warn(`could not load ${it.s.wall}`);
+        setTimeout(() => { it.loading = false; }, 15000); // retry later, not every frame
+      });
     } else if (d > far && it.tex && !force.has(it)) {
       it.tex.dispose(); it.tex = null; it.mat.map = it.hi; it.mat.needsUpdate = true;
     }

@@ -191,3 +191,10 @@ test('on a phone, the first tap peeks and the second opens', async ({ page, isMo
   await page.touchscreen.tap(p.x, p.y);
   await expect(page).toHaveURL(new RegExp(`-${id}$`));
 });
+
+test('if the sketch list fails to load, the page says so instead of staying blank', async ({ page }) => {
+  await page.route('**/manifest.json', r => r.fulfill({ status: 500, body: '' }));
+  await page.goto('/');
+  await expect(page.locator('#emptyNote')).toBeVisible();
+  await expect(page.locator('#emptyNote')).toContainText('could not load');
+});

@@ -17,7 +17,7 @@ const $ = (id: string) => document.getElementById(id)!;
 async function boot() {
   // canvas lettering needs both wall fonts loaded before textures are drawn
   await Promise.race([Promise.all([document.fonts.load('120px "Libre Caslon Text"'), document.fonts.load('80px "DM Mono"')]), new Promise(r => setTimeout(r, 2500))]);
-  const manifest: Manifest = await fetch('manifest.json', { cache: 'no-cache' }).then(r => r.json());
+  const manifest: Manifest = await fetch('manifest.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`manifest ${r.status}`); return r.json(); });
   const months = buildMonths(manifest.sketches), nums = numberOf(manifest.sketches);
   let current: Route = { level: 1 };
 
@@ -111,4 +111,10 @@ async function boot() {
   if (__TEST_HOOK__) (window as unknown as { __wall: unknown }).__wall = { screenOf: scene.screenOf, detail: scene.detail };
 }
 
-boot();
+// no manifest or no WebGL: say so instead of leaving a blank green page
+boot().catch(err => {
+  console.error(err);
+  const note = $('emptyNote');
+  note.textContent = 'The wall could not load. Check your connection and reload the page. If it still fails, this browser may not support 3D graphics (WebGL).';
+  note.hidden = false;
+});

@@ -35,8 +35,10 @@ export function renderActivity(sketches: Sketch[], months: Month[], go: (r: Rout
     const label = new Date(t).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
     html += `<i data-k="${iso.slice(0, 7)}" class="${n ? 'l' + Math.min(3, n) : ''}" title="${n || 'No'} sketch${n === 1 ? '' : 'es'} · ${label}"></i>`;
   }
+  // first render starts on the newest week; re-renders on resize keep the week the viewer scrolled to
+  const wrap = $('heatWrap'), fromRight = $('heat').childElementCount ? wrap.scrollWidth - wrap.clientWidth - wrap.scrollLeft : 0;
   $('heat').innerHTML = html;
-  $('heatWrap').scrollLeft = $('heatWrap').scrollWidth; // start on the newest week
+  wrap.scrollLeft = wrap.scrollWidth - wrap.clientWidth - fromRight;
   $('heatMonths').innerHTML = months.map((m, i) => {
     const yr = m.k.endsWith('-01') || i === 0, has = m.sketches.length > 0;
     return `<button data-k="${m.k}" class="${yr ? 'y' : ''}" style="left:${Math.max(0, colOf(toDay(`${m.k}-01`))) * (c + GAP)}px"`
