@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>sketch wall</title>
+<meta name="description" content="Every sketch, taped up on one wall in the order it was drawn.">
+<meta name="theme-color" content="#c3c3be">
+</head>
+<body>
+<canvas id="stage" aria-label="A wall of toned drawing paper with sketches taped along a hand-drawn timeline"></canvas>
+
+<div class="hud top" id="top">
+  <div class="brand card">
+    <h1>sketch wall</h1>
+    <p id="hint">Scroll to walk the timeline. Click a month to open it.</p>
+  </div>
+  <div class="years card" id="years" role="group" aria-label="Jump to year"></div>
+</div>
+
+<aside class="hud mpanel card" id="mpanel" hidden aria-live="polite">
+  <div>
+    <div class="lbl" id="mCode"></div>
+    <h2 class="m-name" id="mName"></h2>
+    <div class="m-year" id="mYear"></div>
+  </div>
+  <div class="m-count" id="mCount"></div>
+  <div class="calwrap"><div class="lbl cal-lbl">days drawn</div><div class="cal" id="mCal"></div></div>
+  <div class="m-range" id="mRange"></div>
+  <div class="m-nav">
+    <button id="mPrev"></button><button id="mNext"></button>
+    <button class="back" id="mBack">Back to timeline</button>
+  </div>
+</aside>
+
+<div class="hud pop card" id="popActivity" hidden>
+  <h2><span>activity</span><span class="lbl">click a day to open its month</span></h2>
+  <div class="stats" id="stats"></div>
+  <div class="heat-wrap" id="heatWrap"><div class="heat-in"><div class="heat-months" id="heatMonths"></div><div class="heat" id="heat"></div></div></div>
+</div>
+<div class="hud pop card about" id="popAbout" hidden>
+  <h2><span>about</span></h2>
+  <div id="aboutBody"></div>
+</div>
+
+<div class="hud strip card" id="strip">
+  <button id="bActivity" aria-pressed="false" aria-controls="popActivity">Activity</button>
+  <button id="bAbout" aria-pressed="false" aria-controls="popAbout">About</button>
+  <span class="sep" aria-hidden="true"></span>
+  <button id="bMotion" aria-pressed="false">Reduce motion</button>
+</div>
+
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vTitle">
+  <div class="v-stage" id="vStage">
+    <img id="vImg" alt="">
+    <button class="v-arrow l card" id="vPrev" aria-label="Previous sketch">‹</button>
+    <button class="v-arrow r card" id="vNext" aria-label="Next sketch">›</button>
+    <div class="v-zoom card"><button id="zOut" aria-label="Zoom out">−</button><button id="zFit">Fit</button><button id="zIn" aria-label="Zoom in">+</button></div>
+  </div>
+  <div class="v-side card">
+    <div class="lbl" id="vCode"></div>
+    <h2 class="v-title" id="vTitle"></h2>
+    <dl class="v-dl"><dt>drawn</dt><dd id="vDate"></dd><dt id="vNoteT">note</dt><dd id="vNote"></dd></dl>
+    <div class="v-pos" id="vPos"></div>
+    <div class="v-nav"><button id="vPrev2">‹ Prev</button><button id="vNext2">Next ›</button><button class="close" id="vClose">Back to month</button></div>
+  </div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

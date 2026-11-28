@@ -1,0 +1,105 @@
+/* Sketchbook: grey toned drawing paper, graphite, white charcoal, one blue and one red pencil. Single committed light look. */
+:root{
+  --toned:#c3c3be; --card:#fbfbf8; --graphite:#26262a; --muted:#55555b; --line:#26262a;
+  --blue:#2f4f9a; --red:#b8322a; --tape:#e8dfc6;
+  --hand:"Nanum Pen Script","Segoe Print",cursive; --ui:"Kalam","Segoe Print",cursive;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%; margin:0}
+body{background:var(--toned); color:var(--graphite); font-family:var(--ui); overflow:hidden}
+#stage{position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab}
+.hud{position:fixed; z-index:5}
+/* a paper card with a slightly uneven pencil border */
+.card{background:var(--card); border:1.6px solid var(--line); border-radius:3px 14px 4px 12px / 12px 4px 14px 3px; box-shadow:2px 3px 0 rgba(0,0,0,.1)}
+.lbl{font-size:12px; font-weight:700; letter-spacing:.02em; text-transform:lowercase; color:var(--blue)}
+button{font:inherit; font-size:15px; font-weight:400; color:var(--graphite); background:transparent; border:0; padding:5px 11px; cursor:pointer; line-height:1.3; border-radius:3px 9px 3px 8px / 8px 3px 9px 3px}
+button:hover{background:rgba(47,79,154,.09)}
+button[aria-pressed="true"]{background:var(--blue); color:#fff}
+button:disabled{opacity:.4; cursor:default}
+:focus-visible{outline:2px dashed var(--red); outline-offset:2px}
+
+.top{top:calc(env(safe-area-inset-top,0px) + 14px); left:max(16px,env(safe-area-inset-left,0px)); right:max(16px,env(safe-area-inset-right,0px));
+  display:flex; justify-content:space-between; align-items:flex-start; gap:10px; pointer-events:none; flex-wrap:wrap}
+.top > *{pointer-events:auto}
+.brand{padding:8px 16px 10px}
+.brand h1{margin:0; font-family:var(--hand); font-weight:400; font-size:38px; line-height:.9}
+.brand p{margin:2px 0 0; font-size:14px; color:var(--muted)}
+.years{display:flex; gap:2px; padding:4px; max-width:100%; overflow-x:auto; scrollbar-width:none}
+.years::-webkit-scrollbar{display:none}
+.years:empty{display:none}
+.years button{font-family:var(--hand); font-size:24px; padding:0 12px}
+.strip{left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom,0px) + 14px); display:flex; flex-wrap:wrap; align-items:center; gap:2px; padding:4px; max-width:calc(100% - 32px); justify-content:center}
+.strip .sep{width:1.6px; align-self:stretch; background:var(--line); margin:4px 6px; opacity:.5}
+.pop{left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom,0px) + var(--strip-h,48px) + 24px); width:min(820px,calc(100% - 32px)); padding:12px 16px; max-height:calc(100% - 140px); overflow-y:auto}
+.pop h2{margin:0 0 6px; font-family:var(--hand); font-weight:400; font-size:30px; line-height:1; display:flex; justify-content:space-between; gap:12px; align-items:baseline}
+.stats{display:flex; flex-wrap:wrap; gap:2px 18px; font-size:14px; color:var(--muted); margin-bottom:8px}
+.stats b{color:var(--graphite); font-weight:700; font-variant-numeric:tabular-nums}
+.heat-wrap{overflow-x:auto; scrollbar-width:none}
+.heat-wrap::-webkit-scrollbar{display:none}
+.heat-in{position:relative; width:max-content; padding-top:17px}
+.heat-months{position:absolute; top:0; left:0; height:15px}
+.heat-months button{position:absolute; top:0; font-size:12px; color:var(--muted); white-space:nowrap; line-height:1; padding:1px 2px; margin-left:-2px}
+.heat-months button:hover{color:var(--red); background:none}
+.heat-months button.y{color:var(--graphite); font-weight:700}
+.heat{display:grid; grid-template-rows:repeat(7,11px); grid-auto-flow:column; grid-auto-columns:11px; gap:2px}
+.heat i{background:rgba(38,38,42,.07); border-radius:2px; cursor:pointer}
+.heat i.l1{background:rgba(38,38,42,.32)} .heat i.l2{background:rgba(38,38,42,.6)} .heat i.l3{background:var(--graphite)}
+.heat i.out{background:transparent; cursor:default}
+.heat i:not(.out):hover{outline:1.5px solid var(--red)}
+.about p{margin:0 0 8px; font-size:16px; line-height:1.55; max-width:60ch}
+.about .ph{color:var(--muted); font-size:14px}
+.about a{color:var(--blue)}
+
+/* level 2: the month card */
+.mpanel{left:max(16px,env(safe-area-inset-left,0px)); top:calc(env(safe-area-inset-top,0px) + 96px); bottom:calc(env(safe-area-inset-bottom,0px) + var(--strip-h,48px) + 26px);
+  width:320px; padding:14px 18px 16px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; scrollbar-width:none}
+.mpanel::-webkit-scrollbar{display:none}
+.m-name{margin:0; font-family:var(--hand); font-weight:400; font-size:76px; line-height:.8; color:var(--graphite)}
+.m-year{font-family:var(--hand); font-size:30px; line-height:1; color:var(--blue)}
+.m-count{display:flex; align-items:baseline; gap:8px; font-size:15px; color:var(--muted)}
+.m-count b{font-family:var(--hand); font-weight:400; font-size:48px; line-height:.8; color:var(--red)}
+.cal-lbl{margin-bottom:4px}
+.cal{display:grid; grid-template-columns:repeat(7,1fr); gap:2px}
+.cal span{font-size:12px; text-align:center; color:var(--muted)}
+.cal i, .cal button{aspect-ratio:1; display:grid; place-items:center; font-style:normal; font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums; border-radius:50%; padding:0}
+.cal button{color:var(--graphite); font-weight:700; box-shadow:inset 0 0 0 2px var(--red); border-radius:48% 52% 45% 55% / 55% 45% 52% 48%; transform:rotate(-8deg)}
+.cal button:hover{background:rgba(184,50,42,.12)}
+.m-range{font-size:14px; color:var(--muted); line-height:1.45}
+.m-range b{color:var(--graphite)}
+.m-nav{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:auto}
+.m-nav button{border:1.6px solid var(--line)}
+.m-nav .back{grid-column:1 / -1; background:var(--graphite); color:#fff}
+@media (max-width:899px){
+  .mpanel{top:auto; bottom:calc(env(safe-area-inset-bottom,0px) + var(--strip-h,48px) + 22px); right:max(16px,env(safe-area-inset-right,0px)); width:auto;
+    padding:10px 14px; gap:6px; display:grid; grid-template-columns:1fr auto; align-items:end}
+  .mpanel .lbl,.calwrap,.m-range{display:none}
+  .m-name{font-size:46px} .m-year{font-size:22px} .m-count b{font-size:32px}
+  .m-nav{grid-column:1 / -1; grid-template-columns:repeat(3,auto); justify-content:start; margin:0} .m-nav .back{grid-column:auto}
+}
+
+/* level 3: the viewer */
+.viewer{position:fixed; inset:0; z-index:20; background:rgba(220,220,215,.96); display:grid; grid-template-columns:minmax(0,1fr) 330px}
+.v-stage{position:relative; overflow:hidden; touch-action:none; cursor:zoom-in}
+.v-stage.zoomed{cursor:grab}
+.v-stage img{position:absolute; left:50%; top:50%; transform-origin:center; user-select:none; -webkit-user-drag:none; background:var(--card); box-shadow:3px 6px 0 rgba(0,0,0,.08), 0 18px 40px -18px rgba(0,0,0,.35)}
+.v-side{margin:16px max(16px,env(safe-area-inset-right,0px)) 16px 0; padding:18px 20px; display:flex; flex-direction:column; gap:12px; overflow-y:auto}
+.v-title{margin:0; font-family:var(--hand); font-weight:400; font-size:46px; line-height:.9; text-wrap:balance; overflow-wrap:anywhere}
+.v-dl{display:grid; grid-template-columns:auto 1fr; gap:4px 14px; margin:0; font-size:15px}
+.v-dl dt{font-size:13px; color:var(--blue); font-weight:700}
+.v-dl dd{margin:0}
+.v-pos{font-size:14px; color:var(--muted)}
+.v-pos b{color:var(--red)}
+.v-nav{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:auto}
+.v-nav button{border:1.6px solid var(--line)}
+.v-nav .close{grid-column:1 / -1; background:var(--graphite); color:#fff}
+.v-zoom{position:absolute; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom,0px) + 16px); display:flex; gap:2px; padding:3px}
+.v-arrow{position:absolute; top:50%; transform:translateY(-50%); width:46px; height:58px; display:grid; place-items:center; font-family:var(--hand); font-size:40px; padding:0}
+.v-arrow.l{left:max(12px,env(safe-area-inset-left,0px))} .v-arrow.r{right:12px}
+@media (max-width:899px){
+  .viewer{grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto}
+  .v-side{margin:0 12px calc(env(safe-area-inset-bottom,0px) + 12px); max-height:40vh; padding:12px 14px; gap:8px}
+  .v-title{font-size:34px} .v-zoom{bottom:12px}
+}
+@media (max-width:640px){ .brand{flex:1 1 100%} .brand h1{font-size:32px} }
