@@ -5,7 +5,7 @@ import { DAY, dayCounts, stats, toDay } from '../stats';
 import { fmtMonth } from './format';
 
 const $ = (id: string) => document.getElementById(id)!;
-const GAP = 2; // px between cells, matches .heat gap
+const GAP = 3; // px between cells, matches .heat gap
 const daysIn = (k: string) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0)).getUTCDate();
 
 /** GitHub-style day grid + the four stats, in the always-visible bottom bar. Re-rendered on resize. */
@@ -16,15 +16,17 @@ export function renderActivity(sketches: Sketch[], months: Month[], go: (r: Rout
     + (st.busiestMonth ? `<span>busiest <b>${fmtMonth(st.busiestMonth.k)}</b> (${st.busiestMonth.n})</span>` : '');
   if (!months.length) { $('heat').innerHTML = ''; $('heatMonths').innerHTML = ''; return; }
 
-  const lk = months[months.length - 1].k, last = toDay(`${lk}-${daysIn(lk)}`);
+  const lk = months[months.length - 1].k, today = toDay(new Date().toISOString().slice(0, 10));
+  const last = Math.max(toDay(`${lk}-${daysIn(lk)}`), today); // like GitHub, the grid runs up to today
   // always show at least the past year, so a young wall still fills the bar with a full grid
-  const first = Math.min(toDay(`${months[0].k}-01`), toDay(new Date().toISOString().slice(0, 10)) - 52 * 7 * DAY);
+  const first = Math.min(toDay(`${months[0].k}-01`), today - 52 * 7 * DAY);
   const t0 = first - new Date(first).getUTCDay() * DAY, colOf = (t: number) => Math.floor((t - t0) / DAY / 7);
-  // cells stretch to fill the bar's free width (at least 8px) at a fixed short height, so the bar stays one slim line
+  // day cells fill the bar's free width (at least 8px wide); narrower screens scroll
   const strip = $('strip'), wrapped = innerWidth < 900; // matches the stacked-bar breakpoint in style.css
   const free = strip.clientWidth - 28 - (wrapped ? 0 : $('stats').offsetWidth + 28);
-  const cols = colOf(last) + 1, c = Math.max(8, Math.floor((free + GAP) / cols) - GAP);
+  const cols = colOf(last) + 1, c = Math.max(8, (free + GAP) / cols - GAP); // days stretch to fill the bar's width (fractional px, so no gap is left at the end)
   $('heat').style.setProperty('--cw', `${c}px`);
+  $('heat').style.setProperty('--ch', `${Math.min(c, 13)}px`); // ...but stay at most 13px tall so the bar stays slim
   const counts = dayCounts(sketches);
   let html = '';
   for (let col = 0; col < cols; col++) for (let r = 0; r < 7; r++) {
