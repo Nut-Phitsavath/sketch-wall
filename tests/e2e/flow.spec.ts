@@ -1,0 +1,92 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import type { Manifest } from '../../shared/manifest';
+
+const manifest: Manifest = JSON.parse(readFileSync('fixture-public/manifest.json', 'utf8'));
+const march = manifest.sketches.filter(s => s.date.startsWith('2026-03'));
+
+type Pt = { x: number; y: number } | null;
+const screenOf = (page: Page, t: { month?: string; id?: string }) =>
+  page.evaluate(t => (window as unknown as { __wall: { screenOf(t: object): Pt } }).__wall.screenOf(t), t);
+
+async function ready(page: Page, path = '/') {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(path);
+  await page.waitForFunction(() => '__wall' in window);
+  await page.waitForTimeout(300);
+  return errors;
+}
+
+test('walks timeline → month → sketch and back', async ({ page }) => {
+  const errors = await ready(page);
+  await expect(page.locator('#stage')).toBeVisible();
+
+  // walk right with the arrow keys until March's name is on screen, then click it
+  const width = page.viewportSize()!.width;
+  let p = await screenOf(page, { month: '2026-03' });
+  for (let i = 0; i < 12 && !(p && p.x > 20 && p.x < width - 20); i++) {
+    await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100);
+    p = await screenOf(page, { month: '2026-03' });
+  }
+  await page.mouse.click(p!.x, p!.y);
+  await expect(page).toHaveURL(/#2026-03$/);
+  await expect(page.locator('#mCount')).toContainText(`${march.length}`);
+
+  // click the first sketch in the month grid
+  await page.waitForTimeout(200);
+  p = await screenOf(page, { id: march[0].id });
+  await page.mouse.click(p!.x, p!.y);
+  await expect(page).toHaveURL(new RegExp(`#2026-03-${march[0].id}$`));
+  const img = page.locator('#vImg');
+  await expect(img).toHaveAttribute('src', `img/f/${march[0].id}.webp`);
+  await expect(img).toHaveAttribute('alt', march[0].title);
+  await expect(page.locator('#vPos')).toContainText(`1 of ${march.length}`);
+
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/#2026-03$/);
+  await expect(page.locator('#viewer')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#mpanel')).toBeHidden();
+  await page.goBack();
+  await expect(page).toHaveURL(/#2026-03$/);
+  await expect(page.locator('#mpanel')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a shared sketch link opens straight on the sketch', async ({ page }) => {
+  await ready(page, `/#2026-03-${march[2].id}`);
+  await expect(page.locator('#viewer')).toBeVisible();
+  await expect(page.locator('#vTitle')).toHaveText(march[2].title);
+});
+
+test('a stale sketch link falls back to its month', async ({ page }) => {
+  await ready(page, '/#2026-03-deadbeef');
+  await expect(page).toHaveURL(/#2026-03$/);
+  await expect(page.locator('#mpanel')).toBeVisible();
+});
+
+test('the page never scrolls sideways', async ({ page }) => {
+  for (const path of ['/', '/#2026-03', `/#2026-03-${march[0].id}`]) {
+    await ready(page, path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
+test('activity shows the stats and opens a month', async ({ page }) => {
+  await ready(page);
+  await page.click('#bActivity');
+  await expect(page.locator('#stats')).toContainText(`${manifest.sketches.length} sketches`);
+  await page.locator('#heatMonths button:not([disabled])').last().click();
+  await expect(page).toHaveURL(/#2026-04$/);
+  await expect(page.locator('#popActivity')).toBeHidden();
+});
+
+test('an empty wall says so instead of breaking', async ({ page }) => {
+  const errors = await ready(page, 'http://localhost:4174/');
+  await expect(page.locator('#hint')).toHaveText(/Nothing pinned up yet/);
+  await page.click('#bActivity');
+  await expect(page.locator('#stats')).toContainText('0 sketches');
+  expect(errors).toEqual([]);
+});

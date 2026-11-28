@@ -11,7 +11,8 @@
     "dev": "vite --mode fixture",
     "build": "tsc -p . && vite build",
     "preview": "vite preview",
-    "build:fixture": "vite build --mode fixture"
+    "build:fixture": "vite build --mode fixture",
+    "e2e": "playwright test"
   },
   "type": "module",
   "devDependencies": {
