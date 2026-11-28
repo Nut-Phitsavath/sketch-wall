@@ -1,0 +1,41 @@
+import type { Sketch } from '../../shared/manifest';
+import { MON, type Month } from '../data';
+import type { Route } from '../router';
+import { DAY, dayCounts, stats, toDay } from '../stats';
+import { fmtMonth } from './format';
+
+const $ = (id: string) => document.getElementById(id)!;
+const daysIn = (k: string) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0)).getUTCDate();
+
+/** GitHub-style day grid + the four stats. Re-rendered each time the popover opens (width may have changed). */
+export function renderActivity(sketches: Sketch[], months: Month[], go: (r: Route) => void) {
+  const st = stats(sketches, new Date().toISOString().slice(0, 10)), year = new Date().getUTCFullYear();
+  $('stats').innerHTML = `<span><b>${st.total}</b> sketches</span><span><b>${st.thisYear}</b> in ${year}</span>`
+    + `<span>longest streak <b>${st.longestStreak}</b> ${st.longestStreak === 1 ? 'day' : 'days'}</span>`
+    + (st.busiestMonth ? `<span>busiest <b>${fmtMonth(st.busiestMonth.k)}</b> (${st.busiestMonth.n})</span>` : '');
+  if (!months.length) { $('heat').innerHTML = ''; $('heatMonths').innerHTML = ''; return; }
+
+  const first = toDay(`${months[0].k}-01`), lk = months[months.length - 1].k, last = toDay(`${lk}-${daysIn(lk)}`);
+  const t0 = first - new Date(first).getUTCDay() * DAY, colOf = (t: number) => Math.floor((t - t0) / DAY / 7);
+  const cols = colOf(last) + 1, c = Math.max(8, Math.min(13, Math.floor((Math.min(820, innerWidth - 32) - 34) / cols) - 2));
+  $('heat').style.setProperty('--c', `${c}px`);
+  const counts = dayCounts(sketches);
+  let html = '';
+  for (let col = 0; col < cols; col++) for (let r = 0; r < 7; r++) {
+    const t = t0 + (col * 7 + r) * DAY;
+    if (t < first || t > last) { html += '<i class="out"></i>'; continue; }
+    const iso = new Date(t).toISOString().slice(0, 10), n = counts.get(iso) ?? 0;
+    const label = new Date(t).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    html += `<i data-k="${iso.slice(0, 7)}" class="${n ? 'l' + Math.min(3, n) : ''}" title="${n || 'No'} sketch${n === 1 ? '' : 'es'} · ${label}"></i>`;
+  }
+  $('heat').innerHTML = html;
+  $('heatMonths').innerHTML = months.map((m, i) => {
+    const yr = m.k.endsWith('-01') || i === 0, has = m.sketches.length > 0;
+    return `<button data-k="${m.k}" class="${yr ? 'y' : ''}" style="left:${Math.max(0, colOf(toDay(`${m.k}-01`))) * (c + 2)}px"`
+      + `${has ? '' : ' disabled'} aria-label="${fmtMonth(m.k)}">${yr ? m.k.slice(0, 4) : MON[+m.k.slice(5, 7) - 1]}</button>`;
+  }).join('');
+  const open = (k?: string) => { if (k && months.some(m => m.k === k && m.sketches.length)) go({ level: 2, month: k }); };
+  $('heat').onclick = e => open((e.target as HTMLElement).closest<HTMLElement>('i[data-k]')?.dataset.k);
+  $('heatMonths').onclick = e => open((e.target as HTMLElement).closest<HTMLElement>('button')?.dataset.k);
+}
+

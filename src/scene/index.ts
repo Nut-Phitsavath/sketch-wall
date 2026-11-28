@@ -235,7 +235,7 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
     step(dir) { if (S.route.level === 1) S.cxT = clamp(S.cxT + dir * view.halfW * 0.6, view.min, view.max); },
     jumpToYear(y) {
       const b = blocks.find(m => m.k.startsWith(y));
-      if (b) S.cxT = clamp(b.start - 0.6 + view.halfW, view.min, view.max);
+      if (b) S.cxT = clamp(b.start + view.halfW - 2.4, view.min, view.max);
     },
     screenOf(t) {
       if (t.id) {
