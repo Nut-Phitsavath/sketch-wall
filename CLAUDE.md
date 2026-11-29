@@ -10,6 +10,7 @@ A public site that hangs every sketch on a 3D wall in the order it was drawn. St
 ## Map
 - `sync/`: Node job run by the Action. `drive.ts` (service account, read-only), `plan.ts` (diff vs last manifest), `parse.ts` (dates/titles), `images.ts` (sharp → 640px wall + 2400px full WebP; HEIC converted with heic-convert, detected by content), `run.ts` (orchestrates, writes `public/manifest.json`).
 - `src/`: site. Pure, unit-tested: `data.ts`, `layout.ts`, `fit.ts` (camera auto-fit), `showcase.ts` (month grid), `stats.ts`, `router.ts`. Three.js: `scene/`. DOM: `ui/` (month card, viewer, activity bar).
+- `drive-trigger/Code.gs`: Google Apps Script the owner runs in their Google account; every 5 min it fingerprints the Drive folder and, only on change, calls the GitHub API to start `sync-deploy.yml` (GitHub's cron is often hours late). Setup in README step 4.
 - `.github/workflows/sync-deploy.yml`: `*/15` cron + manual "Run workflow" + push to `main`. Deploys only when Drive changed (or on push/manual). Commits `public/manifest.json` after a successful deploy.
 
 ## Decisions already made (don't reopen without the owner)
@@ -18,7 +19,7 @@ A public site that hangs every sketch on a 3D wall in the order it was drawn. St
 - Owner removed: title card, About, reduce-motion button. Reduced motion follows the OS setting only.
 - Wall: 3 sketches per column (was 5) so art reads bigger; small gold year labels above the first month (no big headings).
 - Hover a wall sketch → grows 2.5× in place with the full image; click opens it. Touch: first tap peeks, second opens.
-- Activity: full-width darker green band flush to the bottom (stats left, day grid right; stacked below 900px). Grid always spans at least the past year and stretches to fill the width. Only days with sketches are drawn (gold, brighter for more); empty days are hidden at the owner's request. Parked idea: activity as ticks on the timeline itself.
+- Activity: full-width darker green band flush to the bottom (stats left, day grid right; stacked below 900px). GitHub-style grid: always spans at least the past year up to today; days stretch to fill the width (max 13px tall); empty days faint green, sketch days in gold shades. Parked idea: activity as ticks on the timeline itself.
 - Dates: file name starting `YYYY-MM-DD` wins → else photo "date taken" (Drive `imageMediaMetadata.time`) → else upload day. Camera names (`IMG_…`, `PXL_…`) show "untitled". No renaming needed. Owner asked "why not upload day only"; recommendation given to keep the current order; not changed.
 - Hosting: Cloudflare Pages **Direct Upload** project (not Git-connected; the Action uploads the site with images). No Vercel, no R2, nothing needing a card. Images never go in git.
 - Repo is public (unlimited Actions minutes). Secrets: `GDRIVE_KEY`, `DRIVE_FOLDER_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; optional variable `PAGES_PROJECT`.

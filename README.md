@@ -74,7 +74,35 @@ If the project ended up with a name other than `sketch-wall`, add a GitHub repos
 
 3. **Actions** tab → **sync and deploy → Run workflow**. When it goes green, open your `*.pages.dev` address.
 
-After that it runs on its own every 15 minutes (free, because the repo is public; keep it hourly if you make the repo private). Runs where nothing changed finish in under a minute and deploy nothing. For an instant update: **Actions → sync and deploy → Run workflow**.
+After that it runs on its own every 15 minutes (free, because the repo is public; keep it hourly if you make the repo private). Runs where nothing changed finish in under a minute and deploy nothing. GitHub often runs that schedule hours late, so also set up step 4. For an instant update by hand: **Actions → sync and deploy → Run workflow**.
+
+### 4. Instant sync (recommended)
+
+GitHub often delays the 15-minute schedule by hours. This small script runs in your own Google account, checks the folder every 5 minutes, and starts the sync only when something changed, so a new sketch shows up within about 5 minutes.
+
+**a. A GitHub key that can only start this workflow**
+
+1. GitHub → your picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+2. Name `sketch-wall drive trigger`, expiration up to 1 year (put a reminder in your calendar).
+3. **Repository access → Only select repositories →** `sketch-wall`.
+4. **Permissions → Repository permissions → Actions → Read and write**. Leave everything else as "No access".
+5. **Generate token** and copy it (it is shown once).
+
+**b. The script**
+
+1. Open [script.google.com](https://script.google.com) → **New project**, name it `sketch wall trigger`.
+2. Delete what is in `Code.gs` and paste the contents of [`drive-trigger/Code.gs`](drive-trigger/Code.gs).
+3. Left sidebar **⚙ Project Settings → Script properties → Add script property**, add two:
+
+   | Property | Value |
+   |---|---|
+   | `DRIVE_FOLDER_ID` | the same folder ID as the GitHub secret |
+   | `GITHUB_TOKEN` | the token from 4a |
+
+4. Back in the editor, pick **setup** in the function list at the top and click **Run**. Google asks for permission (see your Drive files, connect to an external service, run on a timer): allow it. If it says "Google hasn't verified this app", click **Advanced → Go to sketch wall trigger**; it is your own script.
+5. Done. **Executions** in the left sidebar lists each check; "Drive changed: sync started" means it started a run, and the Actions tab on GitHub shows it.
+
+The 15-minute GitHub schedule stays on as a backup.
 
 ### If it stops updating
 
