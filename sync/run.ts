@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Manifest, Sketch } from '../shared/manifest';
 import { makeImages } from './images';
+import { makeOg } from './og';
 import { sketchDate, sortSketches, stableId } from './parse';
 import { assertUniqueIds, planSync, type DriveFile, type Skipped } from './plan';
 
@@ -56,6 +57,7 @@ async function main() {
   if (!folderId || !key) throw new Error('DRIVE_FOLDER_ID and GDRIVE_KEY must be set');
   const { driveClient } = await import('./drive');
   const r = await runSync({ client: driveClient(key), folderId, publicDir: 'public' });
+  await makeOg(r.manifest.sketches, 'public'); // every run: public/og.jpg isn't cached between runs
   for (const s of r.skipped) console.warn(`skipped: ${s.name} (${s.reason})`);
   console.log(`${r.manifest.sketches.length} sketches, changed=${r.changed}`);
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `changed=${r.changed}\nprocessed=${r.processed}\n`);

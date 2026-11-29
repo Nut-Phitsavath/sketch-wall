@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildMonths } from '../../src/data';
-import { FULL_BOT, MIN_BOT, fit, needBottom, type Viewport } from '../../src/fit';
+import { FULL_BOT, MIN_BOT, fit, keepInView, needBottom, type Viewport } from '../../src/fit';
 import { layoutWall } from '../../src/layout';
 import { many, sk } from './helpers';
 
@@ -33,4 +33,15 @@ describe('needBottom', () => {
     const w = layoutWall(buildMonths([...many('2026-01-02', 9), sk('2026-02-02')]));
     expect(needBottom(3, desk, w.blocks, w.total)).toBe(needBottom(3, desk, w.blocks, w.total));
   });
+});
+
+describe('keepInView', () => {
+  const r = { l: -5, r: 5, t: 3, b: -2 };
+  it('leaves a box that already fits', () => expect(keepInView(0, 0, 1, 1, r)).toEqual({ dx: 0, dy: 0 }));
+  it('lifts a box that runs under the bottom bar', () => expect(keepInView(0, -1.5, 1, 1, r)).toEqual({ dx: 0, dy: 0.5 }));
+  it('pulls a box in from either side', () => {
+    expect(keepInView(-4.5, 0, 1, 1, r).dx).toBeCloseTo(0.5);
+    expect(keepInView(4.5, 0, 1, 1, r).dx).toBeCloseTo(-0.5);
+  });
+  it('keeps the top in view when the box is taller than the space', () => expect(keepInView(0, 0, 1, 4, r).dy).toBe(-1));
 });

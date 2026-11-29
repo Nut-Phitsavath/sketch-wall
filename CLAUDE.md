@@ -8,7 +8,7 @@ A public site that hangs every sketch on a 3D wall in the order it was drawn. St
 - Setup for the owner: `README.md`.
 
 ## Map
-- `sync/`: Node job run by the Action. `drive.ts` (service account, read-only), `plan.ts` (diff vs last manifest), `parse.ts` (dates/titles), `images.ts` (sharp → 640px wall + 2400px full WebP; HEIC converted with heic-convert, detected by content), `run.ts` (orchestrates, writes `public/manifest.json`).
+- `sync/`: Node job run by the Action. `drive.ts` (service account, read-only), `plan.ts` (diff vs last manifest), `parse.ts` (dates/titles), `images.ts` (sharp → 640px wall + 2400px full WebP; HEIC converted with heic-convert, detected by content), `og.ts` (link-preview picture `public/og.jpg`, latest sketches framed; wordmark is the pre-rendered `og-wordmark.png` because sharp can't load web fonts), `run.ts` (orchestrates, writes `public/manifest.json`).
 - `src/`: site. Pure, unit-tested: `data.ts`, `layout.ts`, `fit.ts` (camera auto-fit), `showcase.ts` (month grid), `stats.ts`, `router.ts`. Three.js: `scene/`. DOM: `ui/` (month card, viewer, activity bar).
 - `drive-trigger/Code.gs`: Google Apps Script the owner runs in their Google account; every 5 min it fingerprints the Drive folder and, only on change, calls the GitHub API to start `sync-deploy.yml` (GitHub's cron is often hours late). Setup in README step 4.
 - `.github/workflows/sync-deploy.yml`: `*/15` cron + manual "Run workflow" + push to `main`. Deploys only when Drive changed (or on push/manual). Commits `public/manifest.json` after a successful deploy.
@@ -35,5 +35,6 @@ A public site that hangs every sketch on a 3D wall in the order it was drawn. St
 - Live on `sketch-wall.pages.dev` with the owner's real sketches (HEIC works). Museum green look deployed.
 - Full-size hover image decodes off the main thread (`ImageBitmapLoader`, flipY); not yet checked on iPhone Safari that it shows the right way up.
 - Fixed 2026-11-29: page shows a message if the manifest/WebGL fails; failed wall textures retry after 15 s; activity grid keeps its scroll on resize.
-- Known small issues (deferred): a peeked sketch near the bottom can slide under the activity bar; trailing `#` after returning to the timeline; OS reduced-motion change needs a reload; the month card's aria-live re-reads all calendar days.
-- Possible next: Activity as timeline ticks, the small issues above.
+- Link preview added 2026-11-29 (og tags in `index.html`, image URL stamped with the manifest time by `vite.config.ts`; site address is hard-coded there). Fixed the same day: peeked sketch nudged clear of the activity bar; no stray `#` after returning to the timeline; month card announces only "march 2026, N sketches".
+- Known small issue (owner chose not to fix): OS reduced-motion change needs a reload.
+- Possible next: Activity as timeline ticks.

@@ -3,6 +3,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Manifest, Sketch } from '../shared/manifest';
 import { makeImages } from './images';
+import { makeOg } from './og';
 import { sortSketches, stableId } from './parse';
 
 function rng(seed: number) {
@@ -44,6 +45,7 @@ async function main() {
   }
   const m: Manifest = { generated: new Date().toISOString(), sketches: sortSketches(sketches) };
   await writeFile(join(pub, 'manifest.json'), JSON.stringify(m, null, 2) + '\n');
+  await makeOg(m.sketches, pub);
   await mkdir('tests/fixtures/empty', { recursive: true });
   await writeFile('tests/fixtures/empty/manifest.json', JSON.stringify({ generated: m.generated, sketches: [] }, null, 2) + '\n');
   console.log(`fixture: ${sketches.length} sketches`);

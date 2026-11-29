@@ -33,6 +33,7 @@ test('walks timeline → month → sketch and back', async ({ page }) => {
   await page.mouse.click(p!.x, p!.y);
   await expect(page).toHaveURL(/#2026-03$/);
   await expect(page.locator('#mCount')).toContainText(`${march.length}`);
+  await expect(page.locator('#mSay')).toHaveText(`march 2026, ${march.length} sketches`);
 
   // click the first sketch in the month grid
   await page.waitForTimeout(200);
@@ -49,6 +50,7 @@ test('walks timeline → month → sketch and back', async ({ page }) => {
   await expect(page.locator('#viewer')).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(page.locator('#mpanel')).toBeHidden();
+  await expect(page).toHaveURL(/\/$/); // no stray #
   await page.goBack();
   await expect(page).toHaveURL(/#2026-03$/);
   await expect(page.locator('#mpanel')).toBeVisible();

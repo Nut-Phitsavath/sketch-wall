@@ -13,6 +13,8 @@ export function renderMonthCard(k: string, months: Month[], go: (r: Route) => vo
   $('mName').textContent = MONTH_NAMES[+k.slice(5, 7) - 1];
   $('mYear').textContent = k.slice(0, 4);
   $('mCount').innerHTML = `<b>${list.length}</b> ${list.length === 1 ? 'sketch' : 'sketches'}`;
+  // screen readers hear just this, not every calendar day
+  $('mSay').textContent = `${MONTH_NAMES[+k.slice(5, 7) - 1]} ${k.slice(0, 4)}, ${list.length} ${list.length === 1 ? 'sketch' : 'sketches'}`;
 
   const byDay = new Map<number, typeof list>();
   for (const s of list) { const d = +s.date.slice(8, 10); byDay.set(d, [...(byDay.get(d) ?? []), s]); }

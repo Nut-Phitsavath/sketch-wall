@@ -32,3 +32,11 @@ export function needBottom(x: number, vp: Viewport, blocks: MonthBlock[], total:
   }
   return FULL_BOT;
 }
+
+/** How far to move a box (centre x,y, half sizes hw,hh) so it sits inside rect r; the top wins if it is too tall. */
+export function keepInView(x: number, y: number, hw: number, hh: number, r: { l: number; r: number; t: number; b: number }) {
+  const dx = x - hw < r.l ? r.l - (x - hw) : x + hw > r.r ? r.r - (x + hw) : 0;
+  let dy = y - hh < r.b ? r.b - (y - hh) : 0;
+  if (y + hh + dy > r.t) dy = r.t - (y + hh);
+  return { dx, dy };
+}

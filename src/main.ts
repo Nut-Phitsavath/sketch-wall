@@ -30,6 +30,7 @@ async function boot() {
       && (r.level === 2 || (r.level === 3 && current.level === 3 && r.month === current.month));
     if (h === location.hash || (!h && !location.hash)) route();
     else if (sideways) { history.replaceState(null, '', h); route(); }
+    else if (!h) { history.pushState(null, '', location.pathname + location.search); route(); } // `location.hash = ''` leaves a bare #
     else location.hash = h;
   };
   const scene = createScene($('stage') as HTMLCanvasElement, manifest, {

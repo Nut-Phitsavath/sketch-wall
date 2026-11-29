@@ -4,18 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>sketch wall</title>
-<meta name="description" content="Every sketch, taped up on one wall in the order it was drawn.">
-<meta name="theme-color" content="#c3c3be">
+<meta name="description" content="Every sketch on one wall, hung in the order it was drawn.">
+<meta name="theme-color" content="#3e4d42">
+<!-- link previews; the address is the live site (change it if a custom domain is added). the ?v= stamp (set at build) changes whenever the wall does, so apps fetch the new picture -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sketch-wall.pages.dev/">
+<meta property="og:title" content="sketch wall">
+<meta property="og:description" content="Every sketch on one wall, hung in the order it was drawn.">
+<meta property="og:image" content="https://sketch-wall.pages.dev/og.jpg?v=%OG_V%">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The latest sketches hung in gilt frames on a green wall">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
-<canvas id="stage" tabindex="0" aria-label="A wall of toned drawing paper with sketches taped along a hand-drawn timeline. Left and right arrows walk along it; Enter opens the month in the middle."></canvas>
+<canvas id="stage" tabindex="0" aria-label="A green gallery wall with sketches hung in gilt frames along a timeline. Left and right arrows walk along it; Enter opens the month in the middle."></canvas>
 
 <div class="hud top" id="top">
   <div class="years" id="years" role="group" aria-label="Jump to year"></div>
 </div>
 
-<aside class="hud mpanel card" id="mpanel" hidden aria-live="polite">
+<p class="sr-only" id="mSay" aria-live="polite"></p>
+<aside class="hud mpanel card" id="mpanel" hidden>
   <div>
     <div class="lbl" id="mCode"></div>
     <h2 class="m-name" id="mName"></h2>

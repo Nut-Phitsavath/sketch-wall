@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Manifest } from '../../shared/manifest';
 import { buildMonths, numberOf } from '../data';
-import { fit, needBottom, type View, type Viewport } from '../fit';
+import { fit, keepInView, needBottom, type View, type Viewport } from '../fit';
 import { LINE_Y, layoutWall } from '../layout';
 import type { Route } from '../router';
 import { showcase } from '../showcase';
@@ -199,6 +199,12 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
       mat.opacity += (on - mat.opacity) * kR;
     }
     const lvl2 = S.route.level >= 2;
+    let seen: { l: number; r: number; t: number; b: number } | null = null;
+    // the wall area the HUD leaves visible, at a peeked sketch's depth (computed once a frame, only while something peeks)
+    const visible = () => seen ??= (() => {
+      const h = opts.hud(), hh = (camPos.z - 0.41) * Math.tan(THREE.MathUtils.degToRad(FOV / 2)), hw = hh * camera.aspect, m = 0.08;
+      return { l: look.x - hw + m, r: look.x + hw - m, t: look.y + hh * (1 - 2 * h.top / innerHeight) - m, b: look.y - hh * (1 - 2 * h.bottom / innerHeight) + m };
+    })();
     for (const it of pieces) {
       const inShow = !!it.show;
       it.sh += ((inShow ? 1 : 0) - it.sh) * kI;
@@ -207,7 +213,9 @@ export function createScene(canvas: HTMLCanvasElement, manifest: Manifest, opts:
       const e = ease(clamp(it.sh, 0, 1)), w = it.p, s = it.show ?? it.last ?? { x: w.x, y: w.y, s: 1 };
       if (it.show) it.last = it.show;
       const peek = S.route.level === 1 ? it.lift : 0; // on the timeline, the pointed-at sketch grows in place
-      it.g.position.set(w.x + (s.x - w.x) * e, w.y + (s.y - w.y) * e, 0.03 + (SZ - 0.03) * e + (rm ? 0 : Math.sin(e * Math.PI) * 0.6) + it.lift * 0.08 + peek * 0.3);
+      // ...nudged so the grown sketch stays clear of the activity bar and the screen edges
+      const nudge = peek > 0.001 ? keepInView(w.x, w.y, (w.w + FRAMED) * PEEK / 2, (w.h + FRAMED) * PEEK / 2, visible()) : { dx: 0, dy: 0 };
+      it.g.position.set(w.x + (s.x - w.x) * e + nudge.dx * peek, w.y + (s.y - w.y) * e + nudge.dy * peek, 0.03 + (SZ - 0.03) * e + (rm ? 0 : Math.sin(e * Math.PI) * 0.6) + it.lift * 0.08 + peek * 0.3);
       const grow = 1 + (s.s - 1) * e;
       it.g.scale.setScalar(grow * (1 + (PEEK - 1) * peek));
       fitCaption(it, grow);
